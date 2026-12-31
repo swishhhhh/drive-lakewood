@@ -1,0 +1,8 @@
+---
+description: Do not launch a browser, start a dev server, or take screenshots to visually verify UI or gameplay unless the user explicitly asks
+alwaysApply: true
+---
+
+# Skip visual verification unless asked
+
+Unless instructed explicitly by a user prompt, do not launch a browser, start a dev server, or take screenshots to visually verify UI or gameplay changes. Make the code changes directly, run a quick syntax/build check if needed, and stop so I can test the visual appearance in my own browser.
