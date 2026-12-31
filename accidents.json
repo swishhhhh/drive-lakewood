@@ -1,0 +1,24 @@
+{
+ "_basis":"Totals and type shares are published figures (see TRAFFIC.md). Location weights are my estimate from traffic counts plus which roads sources call worst; real counts per intersection still need the NJDOT crash tables.",
+ "per_real_day":15.7,
+ "game_note":"Real rate is about one every 90 minutes town-wide; scale up so a player meets one on some trips, not all.",
+ "outcome_share_2024":{"no_reported_injury":0.898,"injury":0.102,"hit_and_run":0.0995,"pedestrian_struck":0.0406,"overturned":0.0054,"into_building":0.0049,"dwi":0.0112,"fatal":0.0005},
+ "type_share_route9":{"rear_end_or_sideswipe":0.68,"angle_or_left_turn":0.22,"pedestrian_or_cyclist":0.02,"other":0.09},
+ "where_on_route9":{"at_signals":0.46,"near_side_streets":0.40,"elsewhere":0.14},
+ "scene":"two cars stopped in the lane or on the shoulder, hazards on, drivers out taking pictures and exchanging papers, small debris, one lane blocked, everyone slows to look; some have police. No injuries or gore shown.",
+ "hotspots":[
+  {"at":["Cedar Bridge Avenue","Martin Luther King Drive"],"weight":10,"why":"corridor has the county's two top-ranked high-crash intersections (agency list); this pair is where the safety project was built"},
+  {"at":["Cedar Bridge Avenue","Vine Avenue"],"weight":10,"why":"same project"},
+  {"at":["River Avenue","Central Avenue"],"weight":9,"why":"worst delay on Route 9, 235 crashes a year on this stretch"},
+  {"at":["River Avenue","Pine Street"],"weight":8,"why":"failing side streets"},
+  {"at":["River Avenue","Chestnut Street"],"weight":8,"why":"failing side streets"},
+  {"at":["River Avenue","Prospect Street"],"weight":7,"why":"turning conflicts, pedestrian crash cluster"},
+  {"at":["Madison Avenue","County Line Road"],"weight":7,"why":"named by several sources"},
+  {"at":["Madison Avenue","Kennedy Boulevard"],"weight":6,"why":"plaza traffic, named by residents"},
+  {"at":["River Avenue","Route 70"],"weight":6,"why":"named by state fatal-crash coverage"},
+  {"at":["Ocean Avenue","Clover Street"],"weight":6,"why":"residents' top complaint"},
+  {"at":["New Hampshire Avenue","Pine Street"],"weight":5,"why":"cluster of turning crashes (law firm blog, weaker source)"},
+  {"at":["New Hampshire Avenue","Oak Street"],"weight":5,"why":"named by residents"},
+  {"at":["New Hampshire Avenue","Cedar Bridge Avenue"],"weight":6,"why":"two of the busiest roads in town"}],
+ "background":"remaining crashes spread over all streets in proportion to traffic volume and hour"
+}

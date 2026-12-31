@@ -1,0 +1,248 @@
+{
+ "blend": {
+  "rule": "driver = 60% car character + 40% individual personality, then pushed by congestion and time spent waiting",
+  "congestion_effect": {
+   "patience": "x (1 - 0.7*congestion)",
+   "gap_accepted_s": "6.5 calm down to 2.2 when jammed and fed up",
+   "rule_following": "x (1 - 0.5*congestion*(1 - own rule_following))"
+  },
+  "exception": "Mini Cooper seniors stay calm; Sienna drivers do not notice"
+ },
+ "cars": [
+  {
+   "car": "Toyota Camry",
+   "years": "2015-2017 (two generations back)",
+   "share": 20,
+   "condition": "worn: light dents and scratches, dull paint",
+   "traits": {
+    "speed_vs_limit_mph": 8,
+    "stop_sign": "races up, barely stops, rolls through",
+    "patience": 0.2,
+    "attention": 0.7,
+    "rule_following": 0.35
+   },
+   "honked_at": "gives in right away, no reaction",
+   "signature": [
+    "always in a hurry",
+    "rolls stop signs"
+   ]
+  },
+  {
+   "car": "Chevrolet Equinox EV",
+   "years": "2024 on",
+   "share": 10,
+   "condition": "nearly new",
+   "traits": {
+    "speed_vs_limit_mph": 8,
+    "stop_sign": "races up, barely stops, rolls through",
+    "patience": 0.2,
+    "attention": 0.7,
+    "rule_following": 0.35
+   },
+   "honked_at": "gives in right away, no reaction",
+   "signature": [
+    "always in a hurry",
+    "rolls stop signs"
+   ]
+  },
+  {
+   "car": "Toyota Sienna",
+   "years": "2011-2020 (previous generation)",
+   "share": 25,
+   "condition": "varied dents and scratches, never wrecked, never clean",
+   "traits": {
+    "speed_vs_limit_mph": -3,
+    "stop_sign": "stops late, sits too long",
+    "patience": 0.8,
+    "attention": 0.1,
+    "rule_following": 0.4
+   },
+   "honked_at": "does not notice, even in a road-rage situation",
+   "signature": [
+    "right blinker on, turns left",
+    "swings right before a wide left turn",
+    "most clueless driver on the road"
+   ]
+  },
+  {
+   "car": "Honda Odyssey",
+   "years": "latest model",
+   "share": 20,
+   "condition": "shiny, brand new",
+   "traits": {
+    "speed_vs_limit_mph": 0,
+    "stop_sign": "stops, hesitates",
+    "patience": 0.6,
+    "attention": 0.35,
+    "rule_following": 0.6
+   },
+   "honked_at": "panics and freezes in place",
+   "signature": [
+    "distracted",
+    "freezes when honked at"
+   ]
+  },
+  {
+   "car": "Tesla Model 3",
+   "years": "latest model",
+   "share": 16.75,
+   "condition": "brand new",
+   "traits": {
+    "speed_vs_limit_mph": 4,
+    "stop_sign": "proper stop",
+    "patience": 0.6,
+    "attention": 0.9,
+    "rule_following": 0.8
+   },
+   "honked_at": "turns aggressive: instant acceleration, cuts in, brake checks",
+   "signature": [
+    "decent until provoked"
+   ]
+  },
+  {
+   "car": "Tesla Cybertruck",
+   "years": "2024 on",
+   "share": 2,
+   "condition": "brand new",
+   "traits": {
+    "speed_vs_limit_mph": 6,
+    "stop_sign": "proper stop",
+    "patience": 0.45,
+    "attention": 0.85,
+    "rule_following": 0.7
+   },
+   "honked_at": "keeps going, then speeds up",
+   "signature": [
+    "takes up the whole lane",
+    "hard to miss"
+   ]
+  },
+  {
+   "car": "Mini Cooper",
+   "years": "any",
+   "share": 3.75,
+   "condition": "well kept",
+   "traits": {
+    "speed_vs_limit_mph": -12,
+    "stop_sign": "full stop, long wait",
+    "patience": 1.0,
+    "attention": 0.7,
+    "rule_following": 1.0
+   },
+   "honked_at": "stays slow",
+   "signature": [
+    "senior driver",
+    "10-15 mph under the limit",
+    "slow careful turns"
+   ]
+  },
+  {
+   "car": "Range Rover",
+   "years": "latest model",
+   "share": 2.5,
+   "condition": "spotless",
+   "traits": {
+    "speed_vs_limit_mph": 12,
+    "stop_sign": "ignores it when it suits them",
+    "patience": 0.05,
+    "attention": 0.85,
+    "rule_following": 0.05
+   },
+   "honked_at": "ignores you on purpose",
+   "signature": [
+    "knows the rules, thinks they are above them",
+    "blocks, cuts lines, double parks"
+   ]
+  }
+ ],
+ "individuals": [
+  {
+   "id": "late_for_minyan",
+   "mods": {
+    "speed_vs_limit_mph": 7,
+    "patience": -0.3
+   },
+   "does": "cuts through side streets, double parks at the end"
+  },
+  {
+   "id": "on_the_phone",
+   "mods": {
+    "attention": -0.4
+   },
+   "does": "drifts in lane, misses the green, then guns it"
+  },
+  {
+   "id": "kid_in_the_back",
+   "mods": {
+    "attention": -0.35
+   },
+   "does": "reaches back, swerves, brakes for no reason"
+  },
+  {
+   "id": "the_nice_one",
+   "mods": {
+    "patience": 0.4
+   },
+   "does": "waves everyone in, holds up twenty cars behind"
+  },
+  {
+   "id": "gives_rides",
+   "mods": {
+    "rule_following": -0.1
+   },
+   "does": "stops short for hitchhikers right after the light"
+  },
+  {
+   "id": "shmoozer",
+   "mods": {
+    "attention": -0.2
+   },
+   "does": "stops window to window mid-street to chat"
+  },
+  {
+   "id": "honker",
+   "mods": {
+    "patience": -0.4
+   },
+   "does": "honks the instant the light turns green"
+  },
+  {
+   "id": "shortcut_expert",
+   "mods": {
+    "speed_vs_limit_mph": 3
+   },
+   "does": "uses parking lots and shoulders to skip the line"
+  },
+  {
+   "id": "new_driver",
+   "mods": {
+    "speed_vs_limit_mph": -5,
+    "attention": 0.2
+   },
+   "does": "needs a huge gap, stalls the left turn lane"
+  },
+  {
+   "id": "by_the_book",
+   "mods": {
+    "rule_following": 0.4
+   },
+   "does": "full stops, never enters the box"
+  },
+  {
+   "id": "lost_visitor",
+   "mods": {
+    "speed_vs_limit_mph": -6,
+    "attention": -0.2
+   },
+   "does": "brakes at every sign, sudden U-turns"
+  },
+  {
+   "id": "fed_up",
+   "mods": {
+    "patience": -0.5,
+    "rule_following": -0.3
+   },
+   "does": "noses into traffic until someone stops"
+  }
+ ]
+}

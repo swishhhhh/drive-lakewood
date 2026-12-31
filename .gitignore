@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+*.pyo
+*.zip
+.env
+.env.*
+*.pem
+*.key
+Thumbs.db
+Desktop.ini
+.DS_Store

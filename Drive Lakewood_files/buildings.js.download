@@ -1,0 +1,94 @@
+// Procedural buildings from real footprints. record: [type,floors,hgt dm,cx,cz,theta mrad,front,ring,rects,signs,extra]
+(()=>{const L=LK.L,box=LK.box,fr=LK.fr;
+const SID=[0xffffff,0xfaf6ea,0xf0e6d0,0xe3d9c4,0xd9d5cc,0xc9cbc9,0xb8bfc4,0x9fb0bd,0xc8c2ae,0xb9c0a8,0xe8dcc0,0xa8a49c,0xf5f2ec,0xd8c8ab],BRK=[0xffffff,0xf4ece6,0xe2d6d0,0xffeadc,0xd6c4bc,0xf0dcc8,0xece6e2],STN=[0xffffff,0xf0ece6,0xe4ded4,0xfff6ea],ROOF=[0x6a6663,0x57534f,0x7a6a5b,0x5d5a5c,0x86766a,0x4b4a4c,0x6f5f55,0x7c7873],DOOR=[0x7a2a22,0x2c3440,0x5b3a26,0x26382e,0xf4f1ea,0x4a2f22,0x1f1f22],SHUT=[0x2b2f33,0x33424e,0x5a2a26,0x2f4035,0x4a4a48],WHITE=0xfbfaf6;
+const mul=(c,k)=>(Math.min(255,(c>>16&255)*k)<<16)|(Math.min(255,(c>>8&255)*k)<<8)|Math.min(255,(c&255)*k);
+LK.hash=(x,z)=>((x*73856093)^(z*19349663))>>>0;
+// window: wall frame g, centre x, sill y
+function win(b,g,x,y,w,h,r,o){const k=(r()*16)|0,u=(k%4)/4,v=(k>>2)/4,t=.09,p=g.w,X0=x-w/2,X1=x+w/2;
+ b.quad(p(X0,y,.025),p(X1,y,.025),p(X1,y+h,.025),p(X0,y+h,.025),L.glass,0xffffff,u,v,u+.25,v+.25);
+ const T=o.trim??WHITE;box(b,g,X0-t,y-t,0,X0,y+h+t,.07,L.plain,T,1,1|4|8);box(b,g,X1,y-t,0,X1+t,y+h+t,.07,L.plain,T,1,1|4|8);box(b,g,X0-t-.03,y-t-.04,0,X1+t+.03,y,.12,L.plain,T,1,1|16|32|12);box(b,g,X0-t,y+h,0,X1+t,y+h+t+(o.head||0),.08+(o.head?.04:0),L.plain,T,1,1|16|32|12);
+ if(o.shut!=null){const s=.36;for(const q of[X0-t-s-.02,X1+t+.02])box(b,g,q,y-.03,0,q+s,y+h+.03,.05,L.shake,o.shut,.8,1|4|8|16)}}
+function door(b,g,x,y,r,col,o={}){const w=o.w||1,h=2.1,p=g.w;box(b,g,x-w/2-.13,y,0,x-w/2,y+h+.15,.12,L.plain,WHITE,1,1|4|8|16);box(b,g,x+w/2,y,0,x+w/2+.13,y+h+.15,.12,L.plain,WHITE,1,1|4|8|16);box(b,g,x-w/2-.13,y+h,0,x+w/2+.13,y+h+.18,.14,L.plain,WHITE,1,1|4|8|16|32);b.quad(p(x-w/2,y,.05),p(x+w/2,y,.05),p(x+w/2,y+h,.05),p(x-w/2,y+h,.05),L.door,col);
+ if(o.side){for(const s of[-1,1]){const X=x+s*(w/2+.33);b.quad(p(X-.18,y+.2,.04),p(X+.18,y+.2,.04),p(X+.18,y+h,.04),p(X-.18,y+h,.04),L.glass,0xffffff,.02,.04,.1,.24);box(b,g,X+s*.18-.05,y,0,X+s*.18+.05,y+h+.15,.12,L.plain,WHITE,1,1|4|8)}}}
+function steps(b,g,x,y,w,z0=0,d=1.4){const n=Math.max(1,Math.round(y/.18)),h=y/n;box(b,g,x-w/2,0,z0,x+w/2,y,z0+d,L.concrete,0xffffff,.7,1|4|8|16);for(let i=1;i<n;i++)box(b,g,x-w/2+.15,0,z0+d+(i-1)*.3,x+w/2-.15,y-i*h,z0+d+i*.3,L.concrete,0xf4f0e8,.7,1|4|8|16)}
+// gable or hip roof over rect in frame f, eave height y
+function roof(b,f,R,y,pitch,col,wallL,wallC,o={}){let[x0,z0,x1,z1]=R;const ov=o.ov??.38,W=x1-x0,D=z1-z0,al=o.axis??(W>=D?0:1),half=(al?W:D)/2,rise=Math.min(half*pitch,o.max||4.6),th=.17,p=al?((a,h,c)=>f.w(c,h,a)):((a,h,c)=>f.w(a,h,c));
+ // a: along ridge, c: across
+ const a0=al?z0:x0,a1=al?z1:x1,c0=al?x0:z0,c1=al?x1:z1,cm=(c0+c1)/2,k=rise/half,ye=y-ov*k,sc=.43,sl=Math.hypot(half+ov,rise+ov*k),hip=o.hip&&(a1-a0)>half*1.3?half*(o.hipk||1):0;
+ const Q=(A,B,C,D2,l,c,...uv)=>al?b.quad(B,A,D2,C,l,c,...uv):b.quad(A,B,C,D2,l,c,...uv);const tri=(A,B,C,l,c,ua,ub,uc)=>al?b.tri(B,A,C,l,c,ub,ua,uc):b.tri(A,B,C,l,c,ua,ub,uc);
+ const A0=a0-ov,A1=a1+ov,yt=y+rise,len=A1-A0;
+ if(hip){const h=hip+ov;for(const s of[1,-1]){const c=s>0?c1+ov:c0-ov,i=b.n;const a=p(s>0?A0:A1,ye+th,c),d=p(s>0?A1:A0,ye+th,c),e=p(s>0?A1-h:A0+h,yt+th,cm),g=p(s>0?A0+h:A1-h,yt+th,cm);Q(a,d,e,g,L.shingle,col,0,0,len*sc,sl*sc);const v=b.u;v[(i+2)*2]=(len-h)*sc;v[(i+3)*2]=h*sc}
+  for(const s of[1,-1]){const a=s>0?A1:A0,q=s>0?A1-h:A0+h;const P=[p(a,ye+th,s>0?c1+ov:c0-ov),p(a,ye+th,s>0?c0-ov:c1+ov),p(q,yt+th,cm)];const w=2*(half+ov);tri(P[0],P[1],P[2],L.shingle,col,[0,sl*sc],[w*sc,sl*sc],[w/2*sc,0]);}
+  for(const[P,q]of[[p(A0,0,0),0]]);}
+ else{for(const s of[1,-1]){const c=s>0?c1+ov:c0-ov;Q(p(s>0?A0:A1,ye+th,c),p(s>0?A1:A0,ye+th,c),p(s>0?A1:A0,yt+th,cm),p(s>0?A0:A1,yt+th,cm),L.shingle,col,0,0,len*sc,sl*sc);}
+  for(const s of[1,-1]){const a=s>0?a1:a0,aa=s>0?A1:A0;const l=p(a,y,s>0?c1:c0),r=p(a,y,s>0?c0:c1),t=p(a,yt,cm);tri(l,r,t,wallL,wallC,[0,rise*.5],[2*half*.5,rise*.5],[half*.5,0]);
+   for(const e of[1,-1]){const c=e>0?c1+ov:c0-ov;const P=[p(aa,ye-.03,c),p(aa,yt-.03,cm),p(aa,yt+th,cm),p(aa,ye+th,c)];(s*e>0)?Q(P[0],P[1],P[2],P[3],L.plain,WHITE):Q(P[1],P[0],P[3],P[2],L.plain,WHITE);
+    const I=[p(a,ye-.03,c),p(a,yt-.03,cm)];(s*e>0)?Q(P[1],P[0],I[0],I[1],L.plain,0xdedbd2):Q(P[0],P[1],I[1],I[0],L.plain,0xdedbd2)}
+   if(!o.novent&&half>2.6){const g=p,e=s*.04,m=.32;const V=[g(a+e,y+rise*.45,cm-m*s*-1),g(a+e,y+rise*.45,cm+m*s*-1),g(a+e,y+rise*.45+.75,cm+m*s*-1),g(a+e,y+rise*.45+.75,cm-m*s*-1)];Q(V[0],V[1],V[2],V[3],L.siding,WHITE,0,0,.3,.7)}}}
+ // eave fascia/gutter + soffit
+ for(const s of[1,-1]){const c=s>0?c1+ov:c0-ov,ci=s>0?c1:c0,x=s>0?A0:A1,z=s>0?A1:A0;Q(p(x,ye-.05,c),p(z,ye-.05,c),p(z,ye+th,c),p(x,ye+th,c),L.plain,WHITE);Q(p(x,ye-.05,ci),p(z,ye-.05,ci),p(z,ye-.05,c),p(x,ye-.05,c),L.plain,0xd8d5cc)}
+ if(hip)for(const s of[1,-1]){const a=s>0?A1:A0,ai=s>0?a1:a0,x=s>0?c1+ov:c0-ov,z=s>0?c0-ov:c1+ov;Q(p(a,ye-.05,x),p(a,ye-.05,z),p(a,ye+th,z),p(a,ye+th,x),L.plain,WHITE);Q(p(ai,ye-.05,x),p(ai,ye-.05,z),p(a,ye-.05,z),p(a,ye-.05,x),L.plain,0xd8d5cc)}
+ return yt}
+LK.roof=roof;
+LK.rec=r=>{const ring=LK.dec(r[7]);return{t:r[0],fl:r[1],h:r[2]/10,x:r[3]/10,z:r[4]/10,a:r[5]/1000,front:r[6],ring,rects:r[8].map(v=>v/10),signs:r[9],ex:r[10],roofC:r[11]??-1,yard:r[12]??1,f:fr(r[3]/10,r[4]/10,r[5]/1000),r:LK.rng(LK.hash(r[3],r[4])),seed:LK.hash(r[3],r[4])}};
+const pick=(a,r)=>a[(r()*a.length)|0];
+LK.style=B=>{const r=B.r,s={};if(B.t<=1||B.t==6){s.side=pick(SID,r);s.roof=pick(ROOF,r);const q=r();s.fl=B.t==6?0:q<.3?1:q<.52?2:q<.62?3:0;s.fc=s.fl==1?pick(BRK,r):s.fl==2?pick(STN,r):s.fl==3?pick(SID,r):s.side;s.fL=[L.siding,B.seed&32?L.brick:L.brick2,L.stone,L.stucco][s.fl];if(B.roofC>=0){const k=1.72,q=v=>Math.max(46,Math.min(255,Math.sqrt(v/255*v/255*.62)*255*k|0));s.roof=q(B.roofC>>16&255)<<16|q(B.roofC>>8&255)<<8|q(B.roofC&255)}s.door=pick(DOOR,r);s.shut=r()<.45?pick(SHUT,r):null;s.pitch=.5+r()*.28;s.hip=r()<.3}
+ else{const q=r();s.wl=B.t==4?(q<.6?L.metal:L.brick):B.t==3?(q<.75?L.brick:L.stucco):B.t==5?(q<.6?L.brick:L.siding):q<.5?L.brick:q<.8?L.stucco:L.stone;s.wc=s.wl==L.brick?pick(BRK,r):s.wl==L.stone?pick(STN,r):s.wl==L.metal?pick([0xe9e7e1,0xc9d0d4,0xd8d2c4,0xb9c4ca],r):pick([0xf1e6d2,0xe4d8c4,0xefebe2,0xd9cbb4,0xcfc8bb],r);s.roof=0xf0eee8;if(B.roofC>=0){const q=v=>Math.max(60,Math.min(255,v*1.45|0));s.roof=q(B.roofC>>16&255)<<16|q(B.roofC>>8&255)<<8|q(B.roofC&255)}if(s.wl==L.brick&&(B.seed&64))s.wl=L.brick2}return s};
+const edges=B=>{const R=B.ring,n=R.length/2,o=[];for(let i=0;i<n;i++){const j=(i+1)%n,x0=R[i*2],z0=R[i*2+1],dx=R[j*2]-x0,dz=R[j*2+1]-z0,l=Math.hypot(dx,dz);if(l<.05)continue;const a=Math.atan2(dz,dx),w=B.f.w(x0,0,z0),nx=-dz/l,nz=dx/l,F=[[1,0],[0,1],[-1,0],[0,-1]][B.front];o.push({l,g:fr(w[0],w[2],B.a+a),x0,z0,nx,nz,dx:dx/l,dz:dz/l,front:nx*F[0]+nz*F[1]>.8,dep:x0*F[0]+z0*F[1]})}return o};
+const wall=(b,e,y0,y1,l,c,sc,z=0)=>b.quad(e.g.w(0,y0,z),e.g.w(e.l,y0,z),e.g.w(e.l,y1,z),e.g.w(0,y1,z),l,c,0,-y1*sc,e.l*sc,-y0*sc);
+const flatTop=(b,B,y,l,c)=>{const cs=[];for(let i=0;i<B.ring.length;i+=2){const w=B.f.w(B.ring[i],0,B.ring[i+1]);cs.push(new THREE.Vector2(w[0],w[2]))}let f;try{f=THREE.ShapeUtils.triangulateShape(cs,[])}catch(e){return}const o=b.n;for(const p of cs)b.v(p.x,y,p.y,0,1,0,p.x*.25,p.y*.25,l,c);for(const t of f){const[A,Q,C]=t.map(i=>cs[i]);(Q.x-A.x)*(C.y-A.y)-(Q.y-A.y)*(C.x-A.x)<0?b.ix.push(o+t[0],o+t[1],o+t[2]):b.ix.push(o+t[0],o+t[2],o+t[1])}};
+// ---- cheap version for distance and map
+LK.low=(b,rec)=>{const B=LK.rec(rec),s=LK.style(B);if(B.t==7){canopy(b,B);return}const E=edges(B);for(const e of E){const f=e.front&&(B.t<=1);wall(b,e,0,B.h,B.t<=1?(f?s.fL:L.siding):B.t==6?L.siding:s.wl,B.t<=1?(f?s.fc:s.side):B.t==6?s.side:s.wc,.5);
+  if(B.t!=4&&B.t!=6&&e.l>3){const n=Math.max(1,Math.round(e.l/3.4));for(let k=0;k<B.fl;k++)for(let i=0;i<n;i++){const x=(i+.5)*e.l/n,y=.9+k*(B.h-.4)/B.fl,q=e.g.w,m=(i*7+k*3)%16;b.quad(q(x-.55,y,.05),q(x+.55,y,.05),q(x+.55,y+1.4,.05),q(x-.55,y+1.4,.05),L.glass,0xffffff,(m%4)/4,(m>>2)/4,(m%4)/4+.25,(m>>2)/4+.25)}}}
+ if(B.t<=1||B.t==6)for(let i=0;i<B.rects.length;i+=4)roof(b,B.f,B.rects.slice(i,i+4),B.h,s.pitch,s.roof,L.siding,s.side,{hip:s.hip,novent:1});else flatTop(b,B,B.h,L.membrane,s.roof)};
+function canopy(b,B){const xs=B.ring.filter((_,i)=>!(i&1)),zs=B.ring.filter((_,i)=>i&1),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs),c=pick([0xc8322b,0x1f58a8,0x1f7a3d,0xe8b22a],B.r);box(b,B.f,x0,4.6,z0,x1,5.5,z1,L.plain,WHITE,1);box(b,B.f,x0-.03,4.85,z0-.03,x1+.03,5.2,z1+.03,L.plain,c,1,15);for(const x of[x0+(x1-x0)*.2,x1-(x1-x0)*.2])for(const z of[z0+(z1-z0)*.25,z1-(z1-z0)*.25]){box(b,B.f,x-.2,0,z-.2,x+.2,4.6,z+.2,L.metal,0xffffff,1,15);if(x1-x0>8){box(b,B.f,x-.45,0,z+.5,x+.45,1.7,z+1,L.plain,c,1,31);box(b,B.f,x-.35,1,z+.49,x+.35,1.5,z+1.02,L.plain,0x222629,1,3)}}}
+// ---- detailed version
+LK.high=(b,rec,signs)=>{const B=LK.rec(rec),s=LK.style(B),r=B.r,E=edges(B);if(B.t==7)return canopy(b,B);
+ if(B.t==6){for(const e of E)wall(b,e,0,B.h,L.siding,s.side,.5);const e=E.find(q=>q.front&&q.l>2.5)||E[0];const w=Math.min(2.4,e.l*.6),x=e.l/2,p=e.g.w;b.quad(p(x-w/2,0,.05),p(x+w/2,0,.05),p(x+w/2,2.05,.05),p(x-w/2,2.05,.05),w>2?L.garage:L.door,WHITE);for(let i=0;i<B.rects.length;i+=4)roof(b,B.f,B.rects.slice(i,i+4),B.h,.45,s.roof,L.siding,s.side,{ov:.2,novent:1});return}
+ if(B.t<=1)return home(b,B,s,r,E);
+ // commercial / civic / industrial / apartments
+ const H=B.h,F=[[1,0],[0,1],[-1,0],[0,-1]][B.front],par=B.t==5||B.t==3?.5:.75;let mx=-1e9;for(const e of E)if(e.front&&e.l>3)mx=Math.max(mx,e.dep);
+ let main=null;
+ if(B.t==2)for(const e of E){if(e.l<3)continue;const m=e.g.w(e.l/2,0,6),n=LK.near(m[0],m[2],0,1,q=>q.ci<=5&&!q.link);const gap=n?n.d-n.r.w/2+6:99;if(n&&gap<24&&((n.px-m[0])*-e.g.s+(n.pz-m[2])*e.g.c>0||n.d<6)){e.front=true;e.rank=n.r.ci;
+   if(gap<11&&gap>1){const p=e.g.w;b.quad(p(-.2,.137,gap-.25),p(e.l+.2,.137,gap-.25),p(e.l+.2,.137,0),p(-.2,.137,0),(LK.hash(n.r.name.length,7)&&/Clifton|Second|2nd|3rd|4th|Main/.test(n.r.name))?L.paver:L.concrete,0xe0c8c0,0,0,e.l*.33,gap*.33)}}}
+ for(const e of E)if(e.front&&(!main||(e.rank??9)<(main.rank??9)||((e.rank??9)==(main.rank??9)&&e.l>main.l)))main=e;main=main||E.reduce((a,e)=>e.l>a.l?e:a,E[0]);
+ const acc=pick([0x7a2430,0x274a3a,0x26364f,0x3c3c3e,0x8a4a22,0x5b2a4a],r);
+ for(const e of E){wall(b,e,0,H+par,s.wl,s.wc,s.wl==L.metal?.25:.5);const n=Math.max(1,Math.round(e.l/(B.t==4?6:3.6))),bw=e.l/n,fh=(H-.6)/B.fl;
+  box(b,e.g,0,H+par,-.3,e.l,H+par+.12,.1,L.plain,mul(s.wc,.9),1,1|16|32|2);
+  if(B.t==2&&(e.front||e===main)&&e.l>3.2){const h=3;box(b,e.g,.25,0,0,e.l-.25,.45,.1,L.stone,0xcfc6b6,.5,1|16);for(let i=0;i<n;i++){const x=i*bw,p=e.g.w,dr=i==((n/2)|0);b.quad(p(x+.3,dr?.05:.45,.06),p(x+bw-.3,dr?.05:.45,.06),p(x+bw-.3,h,.06),p(x+.3,h,.06),L.shop,0xffffff,i*.5,0,i*.5+bw/3.6*.5,1);box(b,e.g,x-.22,0,0,x+.22,H+par-.3,.16,s.wl,mul(s.wc,.92),.5,13)}
+   box(b,e.g,0,h,0,e.l,h+1.05,.22,L.plain,pick([0xf2efe6,0x2d3033,0xe6dcc6,acc],r),1,1|16|32|12);
+   if(r()<.5)for(let i=0;i<n;i++){const p=e.g.w,x0=i*bw+.35,x1=(i+1)*bw-.35;b.quad(p(x0,h-.55,1.25),p(x1,h-.55,1.25),p(x1,h+.05,.2),p(x0,h+.05,.2),L.siding,acc,0,0,.4,.3);b.quad(p(x1,h-.56,1.25),p(x0,h-.56,1.25),p(x0,h+.04,.2),p(x1,h+.04,.2),L.plain,mul(acc,.6));b.quad(p(x0,h-.8,1.25),p(x1,h-.8,1.25),p(x1,h-.55,1.25),p(x0,h-.55,1.25),L.plain,acc)}
+   for(let k=1;k<B.fl;k++)for(let i=0;i<n;i++)win(b,e.g,(i+.5)*bw,.6+k*fh+.6,1.5,1.5,r,{trim:0xe9e4d8})}
+  else if(B.t==4){if(e.front)for(let i=0;i<n;i++)if(i<2||i==n-1){win(b,e.g,(i+.5)*bw,1.1,2.2,1.3,r,{trim:0x5b6063})}else if(e.l>25&&i%2){const p=e.g.w,x=(i+.5)*bw;b.quad(p(x-1.5,1.1,.05),p(x+1.5,1.1,.05),p(x+1.5,4,.05),p(x-1.5,4,.05),L.garage,0xe8e8e4);box(b,e.g,x-1.7,.3,0,x+1.7,1.05,.35,L.plain,0x26282a,1,1|16|12)}
+   if(e.front)box(b,e.g,0,H-.7,0,e.l,H-.1,.06,L.plain,acc,1,1|16|32)}
+  else if(e.l>2.6)for(let k=0;k<B.fl;k++)for(let i=0;i<n;i++){const x=(i+.5)*bw,y=.95+k*fh;if(e===main&&k==0&&i==(n>>1))continue;if(B.t==5&&e.front&&i%3==1&&k>0){const p=e.g.w;b.quad(p(x-.9,y-.7,.03),p(x+.9,y-.7,.03),p(x+.9,y+1.4,.03),p(x-.9,y+1.4,.03),L.glass,0xffffff,.25,0,.5,.25);box(b,e.g,x-1.5,y-.95,0,x+1.5,y-.75,1.4,L.concrete,0xffffff,.5,63);box(b,e.g,x-1.5,y+.2,1.33,x+1.5,y+.28,1.4,L.plain,0x2b2d2f,1,63);for(let q=0;q<=10;q++)box(b,e.g,x-1.48+q*.292,y-.75,1.35,x-1.45+q*.292,y+.2,1.38,L.plain,0x2b2d2f,1,5)}else win(b,e.g,x,y,B.t==3?1.9:1.3,B.t==3?2:1.5,r,{trim:B.t==3?0xefeadd:WHITE,head:B.t==3?.12:0})}
+  if(e===main&&(B.t==3||B.t==5||B.t==4)){const x=(((n>>1)+.5)*bw),p=e.g.w;if(B.t==4)door(b,e.g,Math.min(e.l-1,x+bw*.35),.1,r,0x3a4046);else{const w=B.t==3?Math.min(5,bw*1.3):2.6;b.quad(p(x-w/2,.3,.05),p(x+w/2,.3,.05),p(x+w/2,3,.05),p(x-w/2,3,.05),L.shop,0xffffff,0,0,1,1);steps(b,e.g,x,.3,w+1.2,0,2.4);const hh=B.t==3?Math.min(H-.3,3.9):3.2;box(b,e.g,x-w/2-.6,hh,0,x+w/2+.6,hh+.55,2.4,L.plain,WHITE,1,63);for(const q of B.t==3?[-1,-.33,.33,1]:[-1,1]){const c=p(x+q*(w/2+.25),0,2.05);LK.cyl(b,c[0],c[2],.3,hh,.2,.17,L.plain,WHITE,8)}if(B.t==3&&H>6){const y=hh+.55,X=w/2+.7;b.tri(p(x-X,y,2.4),p(x+X,y,2.4),p(x,y+1.4,2.4),L.plain,0xf4f0e4);b.quad(p(x+X,y,2.4),p(x+X,y,0),p(x,y+1.4,0),p(x,y+1.4,2.4),L.shingle,ROOF[1],0,0,1,1);b.quad(p(x-X,y,0),p(x-X,y,2.4),p(x,y+1.4,2.4),p(x,y+1.4,0),L.shingle,ROOF[1],0,0,1,1)}}}}
+ flatTop(b,B,H,L.membrane,s.roof);
+ const cx=B.ring.reduce((a,v,i)=>i&1?a:a+v,0)/(B.ring.length/2),cz=B.ring.reduce((a,v,i)=>i&1?a+v:a,0)/(B.ring.length/2);const span=Math.sqrt(E.reduce((a,e)=>a+e.l,0));if(B.t!=5)for(let i=0,n=Math.min(6,1+(span/6|0));i<n;i++){const x=cx+(r()-.5)*span*1.2,z=cz+(r()-.5)*span*.8;box(b,B.f,x-1,H,z-.7,x+1,H+1.15,z+.7,L.metal,0xd9dad8,.6,31);box(b,B.f,x-.5,H+1.15,z-.5,x+.5,H+1.25,z+.5,L.plain,0x33373a,1,31)}
+ if(B.signs.length&&main){const n=B.signs.length,y=B.t==2?3.06:Math.min(H-.2,B.t==3?H-1:H-1.4);B.signs.forEach((k,i)=>{const w=main.l/n,name=LK.map.names[k],sh=B.t==2?.92:Math.min(1.3,H*.18),sw=Math.min(w*.92,name.length*sh*.56+.5);signs.push({name,g:main.g,x:(i+.5)*w,y,w:sw,h:sh,z:B.t==2?.25:.12,seed:B.seed+i*7,t:B.t})})}};
+function home(b,B,s,r,E){LK.yard&&LK.yard(b,B,s,r,E);const F=[[1,0],[0,1],[-1,0],[0,-1]][B.front],fn=.35,H=B.h+fn,fh=(B.h-.3)/B.fl,ex=B.ex;let main=null,mx=-1e9;for(const e of E)if(e.front)mx=Math.max(mx,e.dep);
+ for(const e of E)if(e.front){const v=e.l-(mx-e.dep)*.5;if(!main||v>main.v){main=e;e.v=v}}main=main||E[0];
+ const units=B.t==1?(ex&&ex[0])||Math.max(1,Math.round(main.l/7)):0;
+ // garage lies on the front wall that contains (gx,gy)
+ let gar=null;if(!B.t&&ex&&ex[0]){for(const e of E)if(e.front){const t=(ex[1]/10-e.x0)*e.dx+(ex[2]/10-e.z0)*e.dz,d=Math.abs((ex[1]/10-e.x0)*e.nx+(ex[2]/10-e.z0)*e.nz);if(t>0&&t<e.l&&d<.4)gar={e,x:t,w:ex[0]/10}}}
+ for(const e of E){const fL=e.front?s.fL:L.siding,fc=e.front?s.fc:s.side;wall(b,e,0,fn,L.stucco,0xb5b0a6,.5,.03);
+  if(units&&e.front){const w=e.l/Math.max(1,Math.round(e.l/(main.l/units)));for(let i=0,x=0;x<e.l-.1;i++,x+=w){const alt=(i+(B.seed&1))%2,l=alt?fL:s.fl==1?L.stucco:L.siding,c=alt?fc:s.side,X=Math.min(e.l,x+w);b.quad(e.g.w(x,fn,0),e.g.w(X,fn,0),e.g.w(X,H,0),e.g.w(x,H,0),l,c,x*.5,-H*.5,X*.5,-fn*.5)}}
+  else if(s.fl&&e.front&&B.fl>1&&(B.seed&4)){wall(b,e,fn,fn+fh,fL,fc,.5);wall(b,e,fn+fh,H,L.siding,s.side,.5);box(b,e.g,0,fn+fh-.1,0,e.l,fn+fh+.08,.06,L.plain,WHITE,1,1|16|32)}else wall(b,e,fn,H,fL,fc,.5);
+  if(!(s.fl&&e.front)){box(b,e.g,0,fn,-.02,.12,H,.03,L.plain,WHITE,1,1);box(b,e.g,e.l-.12,fn,-.02,e.l,H,.03,L.plain,WHITE,1,1)}
+  const isM=e===main,o={shut:e.front?s.shut:null,head:e.front?.1:0};
+  if(units&&e.front){const n=Math.max(1,Math.round(e.l/(main.l/units))),w=e.l/n;for(let i=0;i<n;i++){const X=i*w,fl=(i&1)?-1:1,dx=X+w/2+fl*w*.24;door(b,e.g,dx,fn+.5,r,s.door);steps(b,e.g,dx,fn+.5,1.9);box(b,e.g,dx-.95,fn+2.95,0,dx+.95,fn+3.1,1.25,L.shingle,s.roof,.5,63);for(const q of[-.85,.85])box(b,e.g,dx+q-.05,fn+.5,1.1,dx+q+.05,fn+2.95,1.2,L.plain,WHITE,1,15);win(b,e.g,X+w/2-fl*w*.2,fn+.95,1.7,1.5,r,o);for(let k=1;k<B.fl;k++){win(b,e.g,X+w*.28,fn+.85+k*fh,1.1,1.45,r,o);win(b,e.g,X+w*.72,fn+.85+k*fh,1.1,1.45,r,o)}}continue}
+  let gx0=-9,gx1=-9;if(gar&&gar.e===e){gx0=gar.x-gar.w/2-.3;gx1=gar.x+gar.w/2+.3;const p=e.g.w,y=0;const parts=gar.w>4.5&&(B.seed&2)?2:1,gw=gar.w/parts;for(let i=0;i<parts;i++){const x0=gar.x-gar.w/2+i*gw+.1,x1=x0+gw-.2;b.quad(p(x0,y+.05,.05),p(x1,y+.05,.05),p(x1,2.25,.05),p(x0,2.25,.05),L.garage,WHITE);box(b,e.g,x0-.12,0,0,x0,2.4,.1,L.plain,WHITE,1,13);box(b,e.g,x1,0,0,x1+.12,2.4,.1,L.plain,WHITE,1,13);box(b,e.g,x0-.12,2.25,0,x1+.12,2.45,.12,L.plain,WHITE,1,1|16|32)}}
+  let dx=-99;if(isM){let lo=0,hi=e.l;if(gx1>0){if(gx0>e.l-gx1)hi=gx0;else lo=gx1}dx=(lo+hi)/2;if(hi-lo<1.6)dx=-99;else{const wide=hi-lo>5,dy=fn+.25;door(b,e.g,dx,dy,r,s.door,{side:wide});const pw=wide?3.2:1.9;steps(b,e.g,dx,dy,pw,0,1.7);
+     const ph=dy+2.75;for(const q of[-1,1]){const c=e.g.w(dx+q*(pw/2-.2),0,1.45);LK.cyl(b,c[0],c[2],dy,ph,.13,.11,L.plain,WHITE,8);box(b,e.g,dx+q*(pw/2-.2)-.17,dy,1.28,dx+q*(pw/2-.2)+.17,dy+.14,1.62,L.plain,WHITE,1,31)}
+     box(b,e.g,dx-pw/2,ph,0,dx+pw/2,ph+.28,1.66,L.plain,WHITE,1,1|4|8|32);const pf=e.g.w(dx,0,.83),f2=fr(pf[0],pf[2],e.g.a);roof(b,f2,[-pw/2,-.83,pw/2,.83],ph+.28,B.seed&8?.55:.4,s.roof,L.plain,WHITE,{axis:1,ov:.15,novent:1})}}
+  const n=Math.floor(e.l/(e.front?2.7:3.4));if(e.l>1.9)for(let k=0;k<B.fl;k++){const m=Math.max(1,n);for(let i=0;i<m;i++){const x=(i+.5)*e.l/m,y=fn+.85+k*fh;if(k==0&&(x>gx0-.5&&x<gx1+.5||Math.abs(x-dx)<1.9))continue;if(k==1&&isM&&Math.abs(x-dx)<.9&&B.fl>1&&e.l>8){win(b,e.g,dx,fn+1.2+fh,1.6,1.5,r,{...o,shut:null});continue}if(!e.front&&((B.seed>>i+k)&3)==0)continue;const w=e.front&&e.l/m>3.1?1.7:1.02;win(b,e.g,x,y,w,1.45,r,o)}}
+ }
+ let top=0;for(let i=0;i<B.rects.length;i+=4){const R=B.rects.slice(i,i+4);top=Math.max(top,roof(b,B.f,R,H,s.pitch,s.roof,L.siding,s.side,{hip:s.hip,max:units?3.6:4.6}))}
+ const R=B.rects,w=R[2]-R[0],d=R[3]-R[1],al=w>=d;
+ // front cross-gables give the house its face
+ if(units){const n=units,wd=main.l/n;for(let i=0;i<n;i++)if((i+(B.seed&1))%2||n<3){const g=main.g.w((i+.5)*wd,0,-1.6),f2=fr(g[0],g[2],main.g.a);roof(b,f2,[-wd/2+.3,-1.6,wd/2-.3,1.62],H,.8,s.roof,L.siding,s.side,{axis:1,ov:.25})}}
+ else if(main.l>9&&!s.hip&&((main.nx!=0&&Math.abs(main.nx)>.5)!=al)){const gw=Math.min(5.5,main.l*.4),x=(B.seed&16)?gw/2+.4:main.l-gw/2-.4,g=main.g.w(x,0,-1.5),f2=fr(g[0],g[2],main.g.a);roof(b,f2,[-gw/2,-1.5,gw/2,1.55],H,Math.min(.85,s.pitch*1.35),s.roof,s.fL,s.fc,{axis:1,ov:.28})}
+ if(!units&&r()<.3){const x=(R[0]+R[2])/2+(al?w*.28:0),z=(R[1]+R[3])/2+(al?0:d*.28);box(b,B.f,x-.45,H,z-.35,x+.45,top+.7,z+.35,L.brick,BRK[1],.5,15);box(b,B.f,x-.5,top+.7,z-.4,x+.5,top+.82,z+.4,L.concrete,0xffffff,.5,63)}
+ // AC units on a side wall
+ for(const e of E)if(!e.front&&e.l>5){for(let i=0;i<(units?Math.min(units,4):1);i++){const x=1.2+i*1.3;if(x<e.l-1){box(b,e.g,x-.42,0,.35,x+.42,.85,1.15,L.metal,0xb9bab4,1.4,31);box(b,e.g,x-.3,.85,.47,x+.3,.88,1.03,L.plain,0x2a2d2f,1,31)}}break}}
+})();
