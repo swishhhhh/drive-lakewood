@@ -1,0 +1,57 @@
+// Weather you can pick: sunny, rain, snow, blizzard. Snow and ice cut tyre grip.
+(()=>{const T=THREE,$=i=>document.getElementById(i);
+const NAMES={sun:'Sunny',rain:'Rainy',snow:'Snowing',blizzard:'Blizzard'};
+LK.wx='sun';LK.grip=1;LK.wxLit=0;
+try{const q=localStorage.getItem('lk.wx');if(NAMES[q])LK.wx=q}catch(e){}
+let scene,sky,sun,hemi,FOG,rain,snow,drops,flakes,wx,wctx,W=1,H=1,snd=null,box=78,top=36,SN=0,SNOW=0,flakeWx='';
+const seed=n=>{const o=[];for(let i=0;i<n;i++)o.push({x:0,y:0,z:0,s:0,l:0,p:Math.random()*6.28});return o};
+const place=(d,cam,wide)=>{d.x=cam.position.x+(Math.random()-.5)*wide;d.z=cam.position.z+(Math.random()-.5)*wide;d.y=cam.position.y+8+Math.random()*top};
+const wrap=(d,cam,wide)=>{if(d.y<cam.position.y-10||Math.abs(d.x-cam.position.x)>wide*.55||Math.abs(d.z-cam.position.z)>wide*.55)place(d,cam,wide)};
+const flakeN=()=>LK.wx=='blizzard'?SN:SNOW;
+LK.setWeather=w=>{if(!NAMES[w])w='sun';LK.wx=w;try{localStorage.setItem('lk.wx',w)}catch(e){}LK.applyTime&&LK.applyTime();paint();
+ const say=s=>{const m=$('msg');if(!m)return;m.textContent=s;m.classList.add('on');clearTimeout(LK._wxT);LK._wxT=setTimeout(()=>m.classList.remove('on'),2200)};
+ say(w=='blizzard'?'Blizzard. Icy roads and poor visibility.':w=='snow'?'Snowing. The roads are slippery.':w=='rain'?'It is raining.':'Sunny skies.')};
+const paint=()=>{const g=$('wseg');if(!g)return;[...g.children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.v==LK.wx))};LK.paintWx=paint;
+function look(){const w=LK.wx,rainy=w=='rain',snowy=w=='snow',bliz=w=='blizzard',wintry=snowy||bliz,D=LK.dayK??1;
+ LK.grip=bliz?.22:snowy?.38:rainy?.78:1;LK.wxLit=rainy||wintry?1:0;
+ LK.uni.uWx.value.set(rainy?1:0,bliz?1.28:snowy?1:0);
+ if(sky&&sky.material.uniforms.w)sky.material.uniforms.w.value=bliz?3:snowy?2:rainy?1:0;
+ if(snow){snow.material.size=bliz?(LK.low_?.38:.32):(LK.low_?.28:.22);snow.material.opacity=bliz?.95:.88;snow.geometry.setDrawRange(0,flakeN());if(flakes&&flakeWx!=w){flakeWx=w;for(const d of flakes)d.s=0}}
+ if(!FOG)return;
+ const near0=LK.low_?150:180,far0=LK.low_?840:1900;
+ if(rainy||wintry){FOG.near=bliz?(LK.low_?22:32):snowy?(LK.low_?50:70):(LK.low_?70:95);FOG.far=bliz?(LK.low_?120:190):snowy?(LK.low_?280:460):(LK.low_?340:620);
+  const g=bliz?.74:snowy?.58:.40,k=.18+.82*D;FOG.color.setRGB(g*k,g*k,g*k*1.02);
+  if(LK.skyU)LK.skyU.hz.value.copy(FOG.color);
+  if(sun){sun.intensity*=bliz?.22:snowy?.42:.32;sun.color.setRGB(.82,.86,.92)}
+  if(hemi)hemi.intensity=Math.max(hemi.intensity,bliz?.58:snowy?.48:.42)*(.35+.65*D)+.12;
+  if(LK.treeMat)LK.treeMat.uniforms.uLight.value.multiplyScalar(bliz?.62:snowy?.78:.7);
+  if(LK.grade)LK.grade.uniforms.ex.value*=bliz?.88:snowy?.94:.86}
+ else{FOG.near=near0;FOG.far=far0}}
+function sound(dt){const want=LK.mute||LK.wx=='sun'?0:LK.wx=='rain'?.07:LK.wx=='blizzard'?.055:.028;if(!snd){if(want<.01)return;const ac=LK.audio&&LK.audio();if(!ac||ac.state!='running')return;const g=ac.createGain(),f=ac.createBiquadFilter(),n=ac.createBufferSource(),b=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),ch=b.getChannelData(0);for(let i=0;i<ch.length;i++)ch[i]=Math.random()*2-1;n.buffer=b;n.loop=true;f.type='lowpass';g.gain.value=0;n.connect(f).connect(g).connect(ac.destination);n.start();snd={ac,g,f}}
+ if(!snd)return;const t=snd.ac.currentTime;snd.g.gain.setTargetAtTime(want,t,.12);snd.f.frequency.setTargetAtTime(LK.wx=='blizzard'?520:LK.wx=='snow'?900:2400,t,.15)}
+function glass(dt,view,map){if(!wx)return;wctx.clearRect(0,0,W,H);if(map||view!='hood'||LK.wx=='sun'){wx.style.opacity=0;return}wx.style.opacity=1;
+ const rain=LK.wx=='rain',bliz=LK.wx=='blizzard',n=rain?(LK.low_?18:34):bliz?(LK.low_?40:72):(LK.low_?22:40);wctx.strokeStyle=rain?'rgba(210,226,236,.55)':'rgba(255,255,255,.7)';wctx.fillStyle=bliz?'rgba(255,255,255,.9)':'rgba(255,255,255,.82)';wctx.lineWidth=rain?1.4:0;
+ for(let i=0;i<n;i++){const d=glass.d[i]||(glass.d[i]={x:Math.random(),y:Math.random(),s:.4+Math.random()*.8,l:8+Math.random()*18});
+  d.y+=dt*(rain?.55+d.s*.7:bliz?.28+d.s*.32:.12+d.s*.18);d.x+=dt*(rain?.04:bliz?.22:.08*Math.sin(d.s*9+d.y*6));if(d.y>1.08){d.y=-.08;d.x=Math.random()}
+  const x=d.x*W,y=d.y*H;if(rain){wctx.beginPath();wctx.moveTo(x,y);wctx.lineTo(x-3,y+d.l);wctx.stroke()}else{wctx.beginPath();wctx.arc(x,y,(bliz?1.6:1.1)+d.s,0,7);wctx.fill()}}}
+glass.d=[];
+LK.initWeather=o=>{({scene,sky,sun,hemi,FOG}=o);const apply0=LK.applyTime;LK.applyTime=()=>{apply0&&apply0();look()};
+ const RN=LK.low_?700:1500;SNOW=LK.low_?800:1800;SN=LK.low_?2000:3800;drops=seed(RN);flakes=seed(SN);
+ const rg=new T.BufferGeometry();rg.setAttribute('position',new T.BufferAttribute(new Float32Array(RN*6),3));
+ rain=new T.LineSegments(rg,new T.LineBasicMaterial({color:0xc5d4de,transparent:true,opacity:.42,depthWrite:false}));
+ rain.frustumCulled=false;rain.renderOrder=8;rain.visible=false;scene.add(rain);
+ const sg=new T.BufferGeometry();sg.setAttribute('position',new T.BufferAttribute(new Float32Array(SN*3),3));
+ snow=new T.Points(sg,new T.PointsMaterial({color:0xf4f7fb,size:LK.low_?.28:.22,sizeAttenuation:true,transparent:true,opacity:.88,depthWrite:false}));
+ snow.frustumCulled=false;snow.renderOrder=8;snow.visible=false;snow.geometry.setDrawRange(0,SNOW);scene.add(snow);
+ wx=$('wx');if(wx){wctx=wx.getContext('2d');const rz=()=>{W=innerWidth;H=innerHeight;const k=Math.min(2,devicePixelRatio||1);wx.width=W*k;wx.height=H*k;wctx.setTransform(k,0,0,k,0,0)};addEventListener('resize',rz);rz()}
+ look();paint()};
+LK.weatherTick=(dt,cam,map,view)=>{if(!rain)return;const rainy=LK.wx=='rain',snowy=LK.wx=='snow'||LK.wx=='blizzard',bliz=LK.wx=='blizzard',show=!map&&(rainy||snowy);
+ rain.visible=show&&rainy;snow.visible=show&&snowy;sound(dt);glass(dt,view,map);if(!show)return;
+ const wide=box*(view=='over'?1.7:1),rp=rain.geometry.attributes.position.array,sp=snow.geometry.attributes.position.array,n=flakeN();
+ if(rainy){for(let i=0;i<drops.length;i++){const d=drops[i];if(!d.s){place(d,cam,wide);d.s=26+Math.random()*10;d.l=.55+Math.random()*.7}
+  d.y-=d.s*dt;d.x+=dt*2.4;d.z+=dt*.6;wrap(d,cam,wide);const o=i*6;rp[o]=d.x;rp[o+1]=d.y;rp[o+2]=d.z;rp[o+3]=d.x-.18;rp[o+4]=d.y-d.l;rp[o+5]=d.z-.04}
+  rain.geometry.attributes.position.needsUpdate=true}
+ if(snowy){const fall=bliz?2.4:1.3,gust=bliz?3.4:1.1;for(let i=0;i<n;i++){const d=flakes[i];if(!d.s){place(d,cam,wide);d.s=fall+Math.random()*(bliz?2.2:1.5)}
+  d.y-=d.s*dt;d.x+=Math.sin(d.p+d.y*.35)*dt*gust+(bliz?dt*2.6:0);d.z+=Math.cos(d.p*.7+d.y*.2)*dt*(bliz?1.8:.8);d.p+=dt*(bliz?1.8:1);wrap(d,cam,wide);sp[i*3]=d.x;sp[i*3+1]=d.y;sp[i*3+2]=d.z}
+  snow.geometry.attributes.position.needsUpdate=true}};
+})();

@@ -63,7 +63,7 @@ async function textures(){const Z=LK.low_?512:1024,ZN=LK.low_?256:512;
  const mk=(d,z)=>{const t=new T.DataArrayTexture(d,z,z,N);t.format=T.RGBAFormat;t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=LK.low_?2:12;t.colorSpace=T.NoColorSpace;t.needsUpdate=true;return t};LK.nrm=mk(nd,ZN);const t=mk(data,Z);return t}
 //t.format=T.RGBAFormat;t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=LK.low_?2:8;t.colorSpace=T.NoColorSpace;t.needsUpdate=true;return t}
 // ---- the one static-world material
-LK.uni={uTime:{value:0},uNight:{value:0},uTop:{value:0},uNear:{value:95},uFocus:{value:new T.Vector3()}};
+LK.uni={uTime:{value:0},uNight:{value:0},uTop:{value:0},uNear:{value:95},uFocus:{value:new T.Vector3()},uWx:{value:new T.Vector2(0,0)}};
 const NF='vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;';LK.noFlip=m=>{m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>','float faceDirection=1.;'+NF)}};
 // ---- orthophoto tiles: 1 km squares, 1 m per pixel, streamed; a small whole-town picture stands in until they arrive
 LK.air={m:new Map};const px=new T.DataTexture(new Uint8Array([98,108,84,255]),1,1);px.needsUpdate=true;
@@ -71,11 +71,11 @@ LK.airTile=k=>{let a=LK.air.m.get(k);if(!a){const[x,z]=k.split('_').map(Number);
 LK.airLoad=a=>{if(!a.ok||a.st)return;a.st=1;const i=new Image;i.onload=()=>{const t=new T.Texture(i);t.flipY=false;t.anisotropy=LK.low_?1:4;t.needsUpdate=true;t.generateMipmaps=true;a.u.uAir.value=t;a.u.uRect.value.w=1;a.st=2;a.img=i};i.onerror=()=>a.st=0;i.src='air/t'+a.k.replace(/-/g,'m')+'.jpg'};
 LK.airDrop=a=>{if(a.st!=2)return;a.u.uAir.value.dispose();a.u.uAir.value=px;a.u.uRect.value.w=0;a.st=0;a.img=a.pix=null};
 LK.initMaterials=async()=>{const q=await(await fetch('air/index.json')).json();LK.air.ix=new Set(q.tiles);const arr=await textures();LK.arr=arr;const tw=await new Promise((y,n)=>{const i=new Image;i.onload=()=>y(i);i.onerror=n;i.src='air/town.jpg'});const ov=new T.Texture(tw);ov.flipY=false;ov.needsUpdate=true;LK.uni.uTown={value:ov};LK.uni.uTR={value:new T.Vector4(q.x0,q.y0,1/q.size,0)};LK.uni.uMix={value:0};
- const LOW=LK.low_;const patch=(m,decal,air)=>{m.onBeforeCompile=s=>{if(LOW)s.uniforms.uNz={value:LK.noiseTex()};s.uniforms.uArr={value:arr};s.uniforms.uNrm={value:LK.nrm};s.uniforms.uTown=LK.uni.uTown;s.uniforms.uTR=LK.uni.uTR;s.uniforms.uMix=LK.uni.uMix;s.uniforms.uAir=air?air.uAir:{value:px};s.uniforms.uRect=air?air.uRect:{value:new T.Vector4(0,0,.001,0)};s.uniforms.uTop=LK.uni.uTop;s.uniforms.uNight=LK.uni.uNight;
+ const LOW=LK.low_;const patch=(m,decal,air)=>{m.onBeforeCompile=s=>{if(LOW)s.uniforms.uNz={value:LK.noiseTex()};s.uniforms.uArr={value:arr};s.uniforms.uNrm={value:LK.nrm};s.uniforms.uTown=LK.uni.uTown;s.uniforms.uTR=LK.uni.uTR;s.uniforms.uMix=LK.uni.uMix;s.uniforms.uAir=air?air.uAir:{value:px};s.uniforms.uRect=air?air.uRect:{value:new T.Vector4(0,0,.001,0)};s.uniforms.uTop=LK.uni.uTop;s.uniforms.uNight=LK.uni.uNight;s.uniforms.uWx=LK.uni.uWx;
   s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 tint;attribute vec2 auv;varying vec2 vA;varying vec3 vTint;varying float vLay;varying vec3 vW;').replace('#include <begin_vertex>','#include <begin_vertex>\nvW=position;vA=auv;vTint=tint.rgb*tint.rgb;vLay=floor(tint.a*255.+.5);');
   if(decal>2)s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>','float faceDirection=1.;'+NF);
   s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
-precision highp sampler2DArray;uniform sampler2DArray uArr;uniform sampler2DArray uNrm;uniform sampler2D uAir,uTown;uniform vec4 uRect,uTR;uniform float uTop,uMix,uNight;varying vec3 vW;varying vec2 vA;varying vec3 vTint;varying float vLay;
+precision highp sampler2DArray;uniform sampler2DArray uArr;uniform sampler2DArray uNrm;uniform sampler2D uAir,uTown;uniform vec4 uRect,uTR;uniform float uTop,uMix,uNight;uniform vec2 uWx;varying vec3 vW;varying vec2 vA;varying vec3 vTint;varying float vLay;
 const float RG[28]=float[28](${ROUGH.map(v=>v.toFixed(3))});const float MT[28]=float[28](${METAL.map(v=>v.toFixed(3))});vec4 gTex;vec3 gN;int gL;
 float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}${LOW?'uniform sampler2D uNz;float vn(vec2 p){return texture(uNz,p*.015625).r;}':'float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}'}
 vec3 airAt(float b){vec2 u=(vW.xz-uTR.xy)*uTR.z;vec3 t=texture(uTown,u).rgb;if(uRect.w>.5){vec2 q=(vW.xz-uRect.xy)*uRect.z;t=b<.5?texture(uAir,q).rgb:textureLod(uAir,q,b).rgb;}return t;}
@@ -109,12 +109,14 @@ else{lay(gL,vA,1.,al,gN);if(gL==6){float w=vn(vW.xz*7.)*.55+vn(vW.xz*23.)*.45;al
  if(gL==4||gL==10||gL==12||gL==7){float w=vn(vW.xz*.7+vW.y*.4)*.6+vn(vW.xz*3.1+vW.y*2.)*.4;al*=.88+w*.24;}
  if((gL>=7&&gL<=10)||gL==24)al*=mix(.74,1.,smoothstep(0.,1.1,vW.y+vn(vW.xz*3.)*.5));}
 al*=vTint;if(uMix>0.&&(gL<=6||gL==20||gL==21)&&vW.y<.4){vec3 a=airAt(0.);al=mix(al,a*a*1.25,uMix);}
+if(uWx.y>.01){float sk=min(uWx.y,1.);float cover=(gL==15||gL==16)?.12:gL==6?(uWx.y>1.05?.62:.38):(uWx.y>1.05?.98:.9);float dust=.82+vn(vW.xz*1.8)*.2;al=mix(al,vec3(.74,.78,.82)*dust,min(1.,sk*cover+(uWx.y>1.05?.12:0.)));}
+if(uWx.x>.01&&(gL==2||gL==3||gL==4||gL==5||gL==26))al*=mix(1.,.58,uWx.x);
 diffuseColor.rgb=al;`)
-  .replace('#include <roughnessmap_fragment>','float roughnessFactor=RG[gL]*((gL>=6&&gL<=7)||(gL>=13&&gL<=19)||gL>=21&&gL<=23?1.:clamp(gN.b*1.02,.3,1.));')
+  .replace('#include <roughnessmap_fragment>','float roughnessFactor=RG[gL]*((gL>=6&&gL<=7)||(gL>=13&&gL<=19)||gL>=21&&gL<=23?1.:clamp(gN.b*1.02,.3,1.));if(uWx.x>.01&&(gL==2||gL==3||gL==4))roughnessFactor*=mix(1.,.28,uWx.x);if(uWx.y>.01)roughnessFactor=mix(roughnessFactor,.92,min(1.,uWx.y)*.75);')
   .replace('#include <metalnessmap_fragment>','float metalnessFactor=MT[gL];')
   .replace('#include <lights_physical_fragment>',`#include <lights_physical_fragment>
-if(gL<=5||gL==20||gL==25){float sp=(gL==2||gL==3)?.45:gL==4?.4:.06;material.specularColor*=sp;material.specularF90=sp;}`)
-  .replace('#include <normal_fragment_maps>',LOW?'':`{float d=length(vViewPosition);float k=(gL==14||gL==6||gL==23||gL==15||gL==16)?0.:1.1*clamp(1.-d/140.,0.,1.);if(k>0.){vec3 p1=dFdx(-vViewPosition),p2=dFdy(-vViewPosition);vec2 t1=dFdx(vA),t2=dFdy(vA);vec3 c2=cross(p2,normal),c1=cross(normal,p1);vec3 Tn=c2*t1.x+c1*t2.x,Bn=c2*t1.y+c1*t2.y;float iv=inversesqrt(max(dot(Tn,Tn),dot(Bn,Bn))+1e-12);vec2 nx=(gN.xy*2.-1.)*k;normal=normalize(Tn*iv*nx.x-Bn*iv*nx.y+normal);}}`)};m.customProgramCacheKey=()=>'arr'+decal};
+if(gL<=5||gL==20||gL==25){float sp=(gL==2||gL==3)?.45:gL==4?.4:.06;if(uWx.x>.01&&(gL==2||gL==3))sp=mix(sp,.85,uWx.x);material.specularColor*=sp;material.specularF90=sp;}`)
+  .replace('#include <normal_fragment_maps>',LOW?'':`{float d=length(vViewPosition);float k=(gL==14||gL==6||gL==23||gL==15||gL==16)?0.:1.1*clamp(1.-d/140.,0.,1.);if(k>0.){vec3 p1=dFdx(-vViewPosition),p2=dFdy(-vViewPosition);vec2 t1=dFdx(vA),t2=dFdy(vA);vec3 c2=cross(p2,normal),c1=cross(normal,p1);vec3 Tn=c2*t1.x+c1*t2.x,Bn=c2*t1.y+c1*t2.y;float iv=inversesqrt(max(dot(Tn,Tn),dot(Bn,Bn))+1e-12);vec2 nx=(gN.xy*2.-1.)*k;normal=normalize(Tn*iv*nx.x-Bn*iv*nx.y+normal);}}`)};m.customProgramCacheKey=()=>'arrw'+decal};
  const mk=(o,d,air)=>{const m=new T.MeshStandardMaterial(o);patch(m,d,air);return m};
  LK.mat=mk({side:T.FrontSide},0);LK.mat2=mk({side:T.DoubleSide},1);
  LK.tileMats=c=>{const a=LK.airTile(Math.floor(c.i/4)+'_'+Math.floor(c.j/4));c.air=a;return a.mats.g?a.mats:a.mats={g:mk({polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:8},2,a.u),r:mk({polygonOffset:true,polygonOffsetFactor:0,polygonOffsetUnits:0,side:T.DoubleSide},3,a.u),m:mk({polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-10,side:T.DoubleSide},4,a.u)}};
