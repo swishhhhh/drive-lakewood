@@ -22,7 +22,7 @@ LK.floorOf=r=>{const f=LK.fr(r[3]/10,r[4]/10,r[5]/1000),q=LK.dec(r[7]);let s=0,m
 LK.tilt=(c,x,y,z,h,S)=>{const t=c.tl??={y:0,p:0,r:0,x:1e9,z:0,a:0},co=Math.cos(h),s=Math.sin(h),L=S.len*.31,W=S.wid*.45,h0=LK.hy(x,z);if(y<.25){const f=LK.hy(x+co*L,z+s*L),b=LK.hy(x-co*L,z-s*L),r=LK.hy(x-s*W,z+co*W),l=LK.hy(x+s*W,z-co*W);t.y=y+(f+b)*.35+h0*.3;t.p=Math.atan2(f-b,2*L);t.r=Math.atan2(l-r,2*W);t.x=1e9}
  else{t.y=y+h0;t.r=0;const d=(x-t.x)*co+(z-t.z)*s;if(Math.abs(d)>40){t.x=x;t.z=z;t.a=t.y;t.p*=.5}else if(Math.abs(d)>1.4){t.p+=(Math.max(-.12,Math.min(.12,Math.atan2(t.y-t.a,d)))-t.p)*.5;t.x=x;t.z=z;t.a=t.y}}return t};
 // solid things that already know their true height
-{let dm;LK.noHill=o=>{o.traverse(m=>{if(!m.isMesh&&!m.isSprite&&!m.isPoints)return;for(const q of[].concat(m.material))if(!(q.defines&&q.defines.NOHILL)){q.defines=Object.assign({},q.defines,{NOHILL:1});q.needsUpdate=true}if(!dm){dm=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking});dm.defines={NOHILL:1}}m.customDepthMaterial=dm;m.frustumCulled=false});return o}}
+{let dm;LK.noHill=o=>{o.traverse(m=>{if(!m.isMesh&&!m.isSprite&&!m.isPoints&&!m.isLine)return;for(const q of[].concat(m.material))if(!(q.defines&&q.defines.NOHILL)){q.defines=Object.assign({},q.defines,{NOHILL:1});q.needsUpdate=true}if(!dm){dm=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking});dm.defines={NOHILL:1}}m.customDepthMaterial=dm;m.frustumCulled=false});return o}}
 // cut flat surfaces along the height grid, so they lie on it exactly
 LK.drape=(b,norm)=>{for(const _ of LK.drapeGen(b,norm));return b};
 LK.drapeGen=function*(b,norm){let ix=b.ix,w=0;const val=(i,f)=>f==0?b.p[i*3]/S:f==1?b.p[i*3+2]/S:(b.p[i*3]+b.p[i*3+2])/S;

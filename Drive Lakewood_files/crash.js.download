@@ -1,5 +1,5 @@
 // Crashes: momentum, bent metal, broken parts, and the end of the road for a totaled car
-(()=>{const T=THREE,PI=Math.PI,cl=(x,a=0,b=1)=>x<a?a:x>b?b:x,rnd=Math.random;const MASS={camry:1500,sienna:2050,odyssey:2070,tesla:1780,cyber:3100,mini:1280,rover:2450,equinox:2270,explorer:2150,bus:11500};LK.MASS=MASS;const TOP=1.02;
+(()=>{const T=THREE,PI=Math.PI,cl=(x,a=0,b=1)=>x<a?a:x>b?b:x,rnd=Math.random;const MASS={camry:1500,sienna:2050,odyssey:2070,tesla:1780,cyber:3100,mini:1280,rover:2450,equinox:2270,explorer:2150,van:3000,bus:11500};LK.MASS=MASS;const TOP=1.02;
 const X=LK.crash={mov:[],D:null,flash:0,shake:0,log:[]};const fresh=()=>({hp:100,eng:0,steer:0,flat:[0,0,0,0],lamp:[0,0,0,0],front:0,rear:0,left:0,right:0,dead:0,glass:0,bag:0,worst:0});
 X.reset=()=>{X.D=fresh();X.flash=X.shake=0;for(const e of LK.fx||[])e.life=0};X.D=fresh();
 // how badly a change of speed (m/s) hurts, 0..100. About 30 mph into something solid ends it

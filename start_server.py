@@ -30,6 +30,29 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return "text/css"
         return super().guess_type(path)
 
+    def end_headers(self):
+        # Phones otherwise keep an old HTML/JS mix for the IP address.
+        self.send_header("Cache-Control", "no-store, no-cache, must-revalidate")
+        self.send_header("Pragma", "no-cache")
+        self.send_header("Expires", "0")
+        super().end_headers()
+
+    def do_GET(self):
+        for key in ("If-Modified-Since", "If-None-Match"):
+            try:
+                del self.headers[key]
+            except KeyError:
+                pass
+        return super().do_GET()
+
+    def do_HEAD(self):
+        for key in ("If-Modified-Since", "If-None-Match"):
+            try:
+                del self.headers[key]
+            except KeyError:
+                pass
+        return super().do_HEAD()
+
 
 def lan_ip():
     try:

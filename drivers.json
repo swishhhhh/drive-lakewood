@@ -12,7 +12,7 @@
   {
    "car": "Toyota Camry",
    "years": "2015-2017 (two generations back)",
-   "share": 20,
+   "share": 18.5,
    "condition": "worn: light dents and scratches, dull paint",
    "traits": {
     "speed_vs_limit_mph": 8,
@@ -48,7 +48,7 @@
   {
    "car": "Toyota Sienna",
    "years": "2011-2020 (previous generation)",
-   "share": 25,
+   "share": 23.5,
    "condition": "varied dents and scratches, never wrecked, never clean",
    "traits": {
     "speed_vs_limit_mph": -3,
@@ -152,6 +152,24 @@
    "signature": [
     "knows the rules, thinks they are above them",
     "blocks, cuts lines, double parks"
+   ]
+  },
+  {
+   "car": "Ford 15-passenger van",
+   "years": "Transit 350",
+   "share": 3,
+   "condition": "a few dents, one mystery smell",
+   "traits": {
+    "speed_vs_limit_mph": 5,
+    "stop_sign": "slows down, mostly",
+    "patience": 0.25,
+    "attention": 0.45,
+    "rule_following": 0.35
+   },
+   "honked_at": "everyone inside turns around",
+   "signature": [
+    "stops in the middle of the street to let kids off",
+    "takes wide turns"
    ]
   }
  ],

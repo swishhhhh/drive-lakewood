@@ -1,6 +1,6 @@
 // Parked cars: every one is drawn far out, store lots fill and empty with the clock, some people cannot park, and one thinks he is king
 (()=>{const T=THREE,PI=Math.PI,cl=(x,a=0,b=1)=>x<a?a:x>b?b:x;
-const KS=[['camry',26],['sienna',25],['odyssey',20],['equinox',9],['tesla',11],['cyber',2],['mini',4],['rover',3]],VAN={sienna:1,odyssey:1};
+const KS=[['camry',26],['sienna',25],['odyssey',20],['equinox',9],['tesla',11],['cyber',2],['van',3],['mini',4],['rover',3]],VAN={sienna:1,odyssey:1};
 const FARR=LK.low_?430:720,NEARR=LK.low_?95:200,NEARN=LK.low_?130:300,CAP=LK.low_?1300:2800;
 // the lane right in front of the main doors
 const BOSS=LK.boss=[{n:'Gourmet Glatt North',x:-1406.4,z:-3366,a:1.65},{n:'Gourmet Glatt South',x:-1599.8,z:2957,a:-1.45},{n:'Kosher West',x:-4252,z:-1016.4,a:2.91},{n:'Evergreen',x:-1106.5,z:1640,a:.12},{n:'Seasons',x:1099.4,z:-149,a:.447},{n:'NPGS',x:-693,z:-1395,a:1.42},{n:'FoodEx',x:-276,z:-1910.4,a:-.15},{n:'Aisle 9',x:-1090.5,z:-2372,a:1.45}];
@@ -22,7 +22,7 @@ const prep=c=>{const shop=shopTest(c),r=LK.rng(c.i*419+c.j*83+7);let l=LK.parked
  for(const o of l){if(!o.shop||o.out||!VAN[o.k]||r()>.24)continue;const cx=Math.cos(o.h),sz=Math.sin(o.h);if(r()<.55){const s=r()<.5?1:-1,X=o.x-sz*s*2.75,Z=o.z+cx*s*2.75;let hit=null,bad=byCart(X,Z);for(const p of l)if(p!==o&&!p.out&&Math.hypot(p.x-X,p.z-Z)<1.5){hit=p;if(p.bad)bad=1}if(!hit||bad)continue;hit.out=1;o.x-=sz*s*1.38;o.z+=cx*s*1.38;o.h+=(r()-.5)*.22;o.bad=2}else{o.h+=(r()<.5?-1:1)*(.10+r()*.09);const u=.5+r()*.7;o.x-=cx*u;o.z-=sz*u;o.bad=1}}
  for(const b of BOSS){if(LK.key(b.x,b.z)!==c.k)continue;const o=car('rover',b.x,b.z,b.a,.37);o.col=LK.lin3(LK.pickColor(o.S,()=>.02));o.boss=b;o.off=0;o.still=1;o.sig=3;o.br=0;o.sp=0;o.shop=1;b.car=o;l.push(o)}
  for(const b of BOSS)if(Math.abs(b.x-c.i*LK.CELL)<LK.CELL*2&&Math.abs(b.z-c.j*LK.CELL)<LK.CELL*2)for(const o of l)if(!o.boss)for(const s of[-2,0,2]){const X=b.x+Math.cos(b.a)*s,Z=b.z+Math.sin(b.a)*s,ch=Math.cos(o.h),sh=Math.sin(o.h),dx=X-o.x,dz=Z-o.z;if(Math.abs(dx*ch+dz*sh)<o.hl+1.05&&Math.abs(dz*ch-dx*sh)<o.w2+1.05)o.out=1}
- l=l.filter(o=>!o.out);for(const o of l)if(o.shop)o.on=want(o);return c.pk=l};
+ l=l.filter(o=>!o.out&&!LK.inGas(o.x,o.z,1.5));for(const g of LK.gasCars(c)){const o=car(g.k,g.x,g.z,g.h,g.seed);o.shop=1;o.q=g.q;o.slot=g.slot;(g.s.cars??=[]).push(o);l.push(o)}for(const o of l)if(o.shop)o.on=want(o);return c.pk=l};
 // how full: next to nobody from 11 at night to 7, then it follows the traffic
 let F=.5,boss=0;const fill=LK.lotFill=()=>{const h=LK.clock.h,d=LK.demand();boss=d>.55&&h>=7.5&&h<22.5;if(d<=.01)return .015;const day=cl(.12+.93*d),n=.04;return h<7||h>=23?n:h<8?n+(day-n)*(h-7):h>22?n+(day-n)*(23-h):day};
 const want=o=>o.boss?boss:o.q<F;

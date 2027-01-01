@@ -63,24 +63,24 @@ async function textures(){const Z=LK.low_?512:1024,ZN=LK.low_?256:512;
  const mk=(d,z)=>{const t=new T.DataArrayTexture(d,z,z,N);t.format=T.RGBAFormat;t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=LK.low_?2:12;t.colorSpace=T.NoColorSpace;t.needsUpdate=true;return t};LK.nrm=mk(nd,ZN);const t=mk(data,Z);return t}
 //t.format=T.RGBAFormat;t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=LK.low_?2:8;t.colorSpace=T.NoColorSpace;t.needsUpdate=true;return t}
 // ---- the one static-world material
-LK.uni={uTime:{value:0},uNight:{value:0},uTop:{value:0},uNear:{value:95},uFocus:{value:new T.Vector3()},uWx:{value:new T.Vector2(0,0)}};
+LK.uni={uStore:{value:null},uSea:{value:new T.Vector4(0,0,0,0)},uTone:{value:(()=>{const t=new T.DataTexture(new Uint8Array([128,128,128,255]),1,1);t.needsUpdate=true;return t})()},uTime:{value:0},uNight:{value:0},uTop:{value:0},uNear:{value:95},uFocus:{value:new T.Vector3()},uWx:{value:new T.Vector2(0,0)}};
 const NF='vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;';LK.noFlip=m=>{m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>','float faceDirection=1.;'+NF)}};
 // ---- orthophoto tiles: 1 km squares, 1 m per pixel, streamed; a small whole-town picture stands in until they arrive
 LK.air={m:new Map};const px=new T.DataTexture(new Uint8Array([98,108,84,255]),1,1);px.needsUpdate=true;
 LK.airTile=k=>{let a=LK.air.m.get(k);if(!a){const[x,z]=k.split('_').map(Number);a={k,x:x*1000,z:z*1000,ok:LK.air.ix.has(k),u:{uAir:{value:px},uRect:{value:new T.Vector4(x*1000,z*1000,1/1000,0)}},mats:{}};LK.air.m.set(k,a)}return a};
 LK.airLoad=a=>{if(!a.ok||a.st)return;a.st=1;const i=new Image;i.onload=()=>{const t=new T.Texture(i);t.flipY=false;t.anisotropy=LK.low_?1:4;t.needsUpdate=true;t.generateMipmaps=true;a.u.uAir.value=t;a.u.uRect.value.w=1;a.st=2;a.img=i};i.onerror=()=>a.st=0;i.src='air/t'+a.k.replace(/-/g,'m')+'.jpg'};
 LK.airDrop=a=>{if(a.st!=2)return;a.u.uAir.value.dispose();a.u.uAir.value=px;a.u.uRect.value.w=0;a.st=0;a.img=a.pix=null};
-LK.initMaterials=async()=>{const q=await(await fetch('air/index.json')).json();LK.air.ix=new Set(q.tiles);const arr=await textures();LK.arr=arr;const tw=await new Promise((y,n)=>{const i=new Image;i.onload=()=>y(i);i.onerror=n;i.src='air/town.jpg'});const ov=new T.Texture(tw);ov.flipY=false;ov.needsUpdate=true;LK.uni.uTown={value:ov};LK.uni.uTR={value:new T.Vector4(q.x0,q.y0,1/q.size,0)};LK.uni.uMix={value:0};
- const LOW=LK.low_;const patch=(m,decal,air)=>{m.onBeforeCompile=s=>{if(LOW)s.uniforms.uNz={value:LK.noiseTex()};s.uniforms.uArr={value:arr};s.uniforms.uNrm={value:LK.nrm};s.uniforms.uTown=LK.uni.uTown;s.uniforms.uTR=LK.uni.uTR;s.uniforms.uMix=LK.uni.uMix;s.uniforms.uAir=air?air.uAir:{value:px};s.uniforms.uRect=air?air.uRect:{value:new T.Vector4(0,0,.001,0)};s.uniforms.uTop=LK.uni.uTop;s.uniforms.uNight=LK.uni.uNight;s.uniforms.uWx=LK.uni.uWx;
+LK.initMaterials=async()=>{const q=await(await fetch('air/index.json')).json();LK.air.ix=new Set(q.tiles);const arr=await textures();LK.arr=arr;LK.uni.uStore.value=LK.storeTex();const tw=await new Promise((y,n)=>{const i=new Image;i.onload=()=>y(i);i.onerror=n;i.src='air/town.jpg'});const ov=new T.Texture(tw);ov.flipY=false;ov.needsUpdate=true;LK.uni.uTown={value:ov};LK.uni.uTR={value:new T.Vector4(q.x0,q.y0,1/q.size,0)};LK.uni.uMix={value:0};
+ const LOW=LK.low_;const patch=(m,decal,air)=>{m.onBeforeCompile=s=>{if(LOW)s.uniforms.uNz={value:LK.noiseTex()};s.uniforms.uArr={value:arr};s.uniforms.uNrm={value:LK.nrm};s.uniforms.uTown=LK.uni.uTown;s.uniforms.uTR=LK.uni.uTR;s.uniforms.uMix=LK.uni.uMix;s.uniforms.uTone=LK.uni.uTone;s.uniforms.uStore=LK.uni.uStore;s.uniforms.uSea=LK.uni.uSea;s.uniforms.uWx=LK.uni.uWx;s.uniforms.uAir=air?air.uAir:{value:px};s.uniforms.uRect=air?air.uRect:{value:new T.Vector4(0,0,.001,0)};s.uniforms.uTop=LK.uni.uTop;s.uniforms.uNight=LK.uni.uNight;
   s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 tint;attribute vec2 auv;varying vec2 vA;varying vec3 vTint;varying float vLay;varying vec3 vW;').replace('#include <begin_vertex>','#include <begin_vertex>\nvW=position;vA=auv;vTint=tint.rgb*tint.rgb;vLay=floor(tint.a*255.+.5);');
   if(decal>2)s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>','float faceDirection=1.;'+NF);
   s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
-precision highp sampler2DArray;uniform sampler2DArray uArr;uniform sampler2DArray uNrm;uniform sampler2D uAir,uTown;uniform vec4 uRect,uTR;uniform float uTop,uMix,uNight;uniform vec2 uWx;varying vec3 vW;varying vec2 vA;varying vec3 vTint;varying float vLay;
+precision highp sampler2DArray;uniform sampler2DArray uArr;uniform sampler2DArray uNrm;uniform sampler2D uAir,uTown,uTone,uStore;uniform vec4 uSea;uniform vec2 uWx;float stG=0.;vec3 stC=vec3(0.);uniform vec4 uRect,uTR;uniform float uTop,uMix,uNight;varying vec3 vW;varying vec2 vA;varying vec3 vTint;varying float vLay;
 const float RG[28]=float[28](${ROUGH.map(v=>v.toFixed(3))});const float MT[28]=float[28](${METAL.map(v=>v.toFixed(3))});vec4 gTex;vec3 gN;int gL;
 float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}${LOW?'uniform sampler2D uNz;float vn(vec2 p){return texture(uNz,p*.015625).r;}':'float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}'}
 vec3 airAt(float b){vec2 u=(vW.xz-uTR.xy)*uTR.z;vec3 t=texture(uTown,u).rgb;if(uRect.w>.5){vec2 q=(vW.xz-uRect.xy)*uRect.z;t=b<.5?texture(uAir,q).rgb:textureLod(uAir,q,b).rgb;}return t;}
 void lay(int l,vec2 u,float w,inout vec3 c,inout vec3 n){vec3 a=texture(uArr,vec3(u,float(l))).rgb;c+=a*a*w;n+=${LOW?'vec3(.5,.5,.78)*w':'texture(uNrm,vec3(u,float(l))).rgb*w'};}`)
-  .replace('#include <emissivemap_fragment>',`if(uNight>.02&&(gL==15||gL==16)){vec2 c=floor(vW.xz*.42);float hh=h2(c+floor(vW.y/2.9)*17.),on=gL==16?.85:step(.52,hh);totalEmissiveRadiance+=mix(vec3(1.,.72,.38),vec3(.95,.92,.82),fract(hh*7.))*on*uNight*(gL==16?.75:.55)*(.55+.45*fract(hh*13.));}`)
+  .replace('#include <emissivemap_fragment>',`if(stG>.5)totalEmissiveRadiance+=stC*(.20+uNight*.62);else if(uNight>.02&&(gL==15||gL==16)&&!(gL==16&&vTint.b<.05)){vec2 c=floor(vW.xz*.42);float hh=h2(c+floor(vW.y/2.9)*17.),on=gL==16?.85:step(.52,hh);totalEmissiveRadiance+=mix(vec3(1.,.72,.38),vec3(.95,.92,.82),fract(hh*7.))*on*uNight*(gL==16?.75:.55)*(.55+.45*fract(hh*13.));}`)
   .replace('#include <map_fragment>',`gL=int(vLay+.5);vec3 al=vec3(0.);gN=vec3(0.);
 if(gL==0||gL==20||gL==1){
  // the yard as it really is: colour and condition come from the aerial photo, detail from scanned ground
@@ -95,7 +95,7 @@ if(gL==0||gL==20||gL==1){
   // detail from the scans, colour from what this lawn really looks like: lush, ordinary, dormant straw or bare soil
   float m=max(.02,dot(al,vec3(.3,.59,.11))),mm=gr*.165+we*.16+di*.19;float det=mix(1.,m/mm,.85);
   float hv=vn(vW.xz*.33)*.5+vn(vW.xz*.09+7.)*.5,q=clamp((g+j*.6+(hv-.5)*.05)*11.,0.,1.);
-  vec3 straw=vec3(.235,.195,.092),avg=vec3(.118,.142,.042),lush=vec3(.066,.108,.028),soil=mix(vec3(.17,.118,.075),vec3(.225,.17,.115),hv);
+  vec3 straw=vec3(.235,.195,.092),avg=vec3(.132,.140,.050),lush=vec3(.084,.110,.036),soil=mix(vec3(.17,.118,.075),vec3(.225,.17,.115),hv);
   vec3 gc=q<.5?mix(straw,avg,q*2.):mix(avg,lush,q*2.-1.);vec3 tc=gc*gr+mix(gc*1.08,soil,.38)*we+soil*di;
   float clov=smoothstep(.62,.7,vn(vW.xz*.55+31.))*smoothstep(.3,.6,q);tc=mix(tc,vec3(.05,.115,.035),clov*.45);
   float ang=floor(vn(floor(vW.xz/46.)+.5)*8.)*.3927;vec2 sd=vec2(cos(ang),sin(ang));tc*=1.+.022*smoothstep(.55,.95,q)*sign(sin(dot(vW.xz,sd)*5.2))*(1.-di-we*.7);
@@ -104,19 +104,22 @@ if(gL==0||gL==20||gL==1){
   if(gL==20)al=vec3(.062,.125,.028)*det*(1.+.06*sign(sin(vW.x*1.05)));}
  }
 else if(gL==2||gL==3){vec2 u=vA,u2=vA*.73+.37;float k=smoothstep(.55,.72,vn(vW.xz*.045+3.));k*=.5;if(gL==3)k=smoothstep(.35,.6,vn(vW.xz*.06))*.75;lay(2,u,1.-k,al,gN);lay(3,u2*1.1,k,al,gN);
- float b=dot(airAt(3.5),vec3(.333)),st=vn(vW.xz*.6)*.5+vn(vW.xz*2.3)*.3+vn(vW.xz*.11)*.2;al*=clamp(b/.4,.72,1.35)*(gL==2?.5:.6)*(.84+st*.32);}
+ float b=dot(airAt(3.5),vec3(.333)),st=vn(vW.xz*.6)*.5+vn(vW.xz*2.3)*.3+vn(vW.xz*.11)*.2;vec3 tn=texture(uTone,(vW.xz-vec2(-5000.,-5100.))/vec2(10000.,11500.)).rgb*2.;al=mix(al,vec3(dot(al,vec3(.333))),.55)*vec3(1.10,1.,.88);al*=tn*(gL==2?.5:.56)*(.84+st*.32)*mix(1.,clamp(b/.4,.8,1.2),.4);
+${LOW?'}':` {vec2 w=vW.xz;float d=distance(cameraPosition,vW);if(d<130.){float fd=1.-smoothstep(60.,130.,d),pz=vn(w*.021+11.);vec2 ck=w*.62+vec2(vn(w*.9),vn(w*.9+40.))*1.5;vec2 cf=abs(fract(ck)-.5);float e=min(cf.x,cf.y),cr=(1.-smoothstep(.0,.014+fwidth(ck.x),e))*smoothstep(.52,.7,pz)*step(.35,vn(ck*.7+3.));al*=1.-.2*cr*fd;float sp=smoothstep(.80,.9,vn(w*.55+70.))*smoothstep(.4,.7,vn(w*3.1));al*=1.-.24*sp*fd;}}}`}
+else if(gL==26){/* running bond brick, a light one for the walk and a dark one along the curb */vec2 q=mat2(.9888,.1494,-.1494,.9888)*vW.xz/vec2(.203,.101);float rw=floor(q.y);q.x+=mod(rw,2.)*.5;vec2 id=vec2(floor(q.x),rw),f2=fract(q);float fw=max(fwidth(q.x)*.5,fwidth(q.y)),h1=fract(sin(dot(id,vec2(12.9898,78.233)))*43758.5453),jt=1.-smoothstep(.0,.05+fw,min(min(f2.x,1.-f2.x)*2.,min(f2.y,1.-f2.y))),fd=1.-smoothstep(.25,1.1,fw);float wr=vn(vW.xz*.8)*.5+vn(vW.xz*3.7)*.5;vec3 rd=mix(vec3(.30,.118,.082),vec3(.205,.074,.056),h1*fd+.5*(1.-fd));rd=mix(rd,vec3(.27,.15,.11),step(.86,h1)*fd);vec3 gr=mix(vec3(.05,.05,.053),vec3(.085,.083,.082),h1*fd+.5*(1.-fd));al=vTint.r<.3?gr/max(vTint,vec3(.01)):rd;al*=(1.-jt*.42*fd-.06*(1.-fd))*(.86+wr*.28);gN=vec3(.5,.5,.92);}
+${LK.storeGL}
 else{lay(gL,vA,1.,al,gN);if(gL==6){float w=vn(vW.xz*7.)*.55+vn(vW.xz*23.)*.45;al=mix(al*.92,vec3(.055),smoothstep(.55,.78,w)*.8);}
  if(gL==4||gL==10||gL==12||gL==7){float w=vn(vW.xz*.7+vW.y*.4)*.6+vn(vW.xz*3.1+vW.y*2.)*.4;al*=.88+w*.24;}
  if((gL>=7&&gL<=10)||gL==24)al*=mix(.74,1.,smoothstep(0.,1.1,vW.y+vn(vW.xz*3.)*.5));}
 al*=vTint;if(uMix>0.&&(gL<=6||gL==20||gL==21)&&vW.y<.4){vec3 a=airAt(0.);al=mix(al,a*a*1.25,uMix);}
-if(uWx.y>.01){float sk=min(uWx.y,1.);float cover=(gL==15||gL==16)?.12:gL==6?(uWx.y>1.05?.62:.38):(uWx.y>1.05?.98:.9);float dust=.82+vn(vW.xz*1.8)*.2;al=mix(al,vec3(.74,.78,.82)*dust,min(1.,sk*cover+(uWx.y>1.05?.12:0.)));}
+${LK.seaGL.replace('vW.y<hyMax','true')}
 if(uWx.x>.01&&(gL==2||gL==3||gL==4||gL==5||gL==26))al*=mix(1.,.58,uWx.x);
 diffuseColor.rgb=al;`)
-  .replace('#include <roughnessmap_fragment>','float roughnessFactor=RG[gL]*((gL>=6&&gL<=7)||(gL>=13&&gL<=19)||gL>=21&&gL<=23?1.:clamp(gN.b*1.02,.3,1.));if(uWx.x>.01&&(gL==2||gL==3||gL==4))roughnessFactor*=mix(1.,.28,uWx.x);if(uWx.y>.01)roughnessFactor=mix(roughnessFactor,.92,min(1.,uWx.y)*.75);')
+  .replace('#include <roughnessmap_fragment>','float roughnessFactor=RG[gL]*((gL>=6&&gL<=7)||(gL>=13&&gL<=19)||gL>=21&&gL<=23?1.:clamp(gN.b*1.02,.3,1.));if(uWx.x>.01&&(gL==2||gL==3||gL==4))roughnessFactor*=mix(1.,.28,uWx.x);')
   .replace('#include <metalnessmap_fragment>','float metalnessFactor=MT[gL];')
   .replace('#include <lights_physical_fragment>',`#include <lights_physical_fragment>
-if(gL<=5||gL==20||gL==25){float sp=(gL==2||gL==3)?.45:gL==4?.4:.06;if(uWx.x>.01&&(gL==2||gL==3))sp=mix(sp,.85,uWx.x);material.specularColor*=sp;material.specularF90=sp;}`)
-  .replace('#include <normal_fragment_maps>',LOW?'':`{float d=length(vViewPosition);float k=(gL==14||gL==6||gL==23||gL==15||gL==16)?0.:1.1*clamp(1.-d/140.,0.,1.);if(k>0.){vec3 p1=dFdx(-vViewPosition),p2=dFdy(-vViewPosition);vec2 t1=dFdx(vA),t2=dFdy(vA);vec3 c2=cross(p2,normal),c1=cross(normal,p1);vec3 Tn=c2*t1.x+c1*t2.x,Bn=c2*t1.y+c1*t2.y;float iv=inversesqrt(max(dot(Tn,Tn),dot(Bn,Bn))+1e-12);vec2 nx=(gN.xy*2.-1.)*k;normal=normalize(Tn*iv*nx.x-Bn*iv*nx.y+normal);}}`)};m.customProgramCacheKey=()=>'arrw'+decal};
+if(gL<=5||gL==20||gL==25){float sp=(gL==2||gL==3)?.45:gL==4?.4:.06;material.specularColor*=sp;material.specularF90=sp;}`)
+  .replace('#include <normal_fragment_maps>',LOW?'':`{float d=length(vViewPosition);float k=(gL==14||gL==6||gL==23||gL==15||gL==16)?0.:1.1*clamp(1.-d/140.,0.,1.);if(k>0.){vec3 p1=dFdx(-vViewPosition),p2=dFdy(-vViewPosition);vec2 t1=dFdx(vA),t2=dFdy(vA);vec3 c2=cross(p2,normal),c1=cross(normal,p1);vec3 Tn=c2*t1.x+c1*t2.x,Bn=c2*t1.y+c1*t2.y;float iv=inversesqrt(max(dot(Tn,Tn),dot(Bn,Bn))+1e-12);vec2 nx=(gN.xy*2.-1.)*k;normal=normalize(Tn*iv*nx.x-Bn*iv*nx.y+normal);}}`)};m.customProgramCacheKey=()=>'arr'+decal};
  const mk=(o,d,air)=>{const m=new T.MeshStandardMaterial(o);patch(m,d,air);return m};
  LK.mat=mk({side:T.FrontSide},0);LK.mat2=mk({side:T.DoubleSide},1);
  LK.tileMats=c=>{const a=LK.airTile(Math.floor(c.i/4)+'_'+Math.floor(c.j/4));c.air=a;return a.mats.g?a.mats:a.mats={g:mk({polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:8},2,a.u),r:mk({polygonOffset:true,polygonOffsetFactor:0,polygonOffsetUnits:0,side:T.DoubleSide},3,a.u),m:mk({polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-10,side:T.DoubleSide},4,a.u)}};
@@ -151,9 +154,9 @@ LK.poly=(b,rings,y,l,col,sc,rot)=>{const cs=[],hs=[];for(let k=0;k<rings.length;
  if(cs.length<3)return;const f=T.ShapeUtils.triangulateShape(cs,hs),all=cs.concat(...hs),o=b.n,co=rot?Math.cos(rot):1,si=rot?Math.sin(rot):0;for(const p of all)b.v(p.x,y,p.y,0,1,0,(p.x*co+p.y*si)*sc,(-p.x*si+p.y*co)*sc,l,col);
  for(const t of f){const A=all[t[0]],B=all[t[1]],C=all[t[2]];const ar=(B.x-A.x)*(C.y-A.y)-(B.y-A.y)*(C.x-A.x);if(ar<0)b.ix.push(o+t[0],o+t[1],o+t[2]);else b.ix.push(o+t[0],o+t[2],o+t[1])}};
 // ---- loading with byte progress
-LK.load=async on=>{const hp=LK.loadHills();const files=['map.json','chunks0.json','chunks1.json','chunks2.json','chunks3.json','trees.json','plants.json','street.json'];let got=0;const total=14.6e6;
+LK.load=async on=>{const hp=LK.loadHills();const files=['map.json','chunks0.json','chunks1.json','chunks2.json','chunks3.json','trees.json','plants.json','street.json','paint.json','places.json'];let got=0;const total=14.6e6;
  const get=async f=>{const r=await fetch(f);if(!r.ok)throw new Error(f+' '+r.status);const rd=r.body.getReader(),ps=[];for(;;){const{done,value}=await rd.read();if(done)break;ps.push(value);got+=value.length;on(Math.min(.98,got/total),got)}return JSON.parse(await new Blob(ps).text())};
- const [m,a,b,c,d,t,pl,st]=await Promise.all(files.map(get));await hp;LK.map=m;LK.trees=t;LK.plants=pl;LK.street=st;LK.chunks=new Map([...a,...b,...c,...d]);
+ const [m,a,b,c,d,t,pl,st,pa,pc]=await Promise.all(files.map(get));await hp;LK.map=m;LK.trees=t;LK.plants=pl;LK.street=st;LK._pa=pa;LK._pc=pc;LK.chunks=new Map([...a,...b,...c,...d]);
  // decode roads
  LK.nodes=[];LK.roads=m.roads.map((r,id)=>{const p=LK.dec(r[14]),n=p.length/2,D=[0];for(let i=1;i<n;i++)D.push(D[i-1]+Math.hypot(p[i*2]-p[i*2-2],p[i*2+1]-p[i*2-1]));let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let i=0;i<n;i++){x0=Math.min(x0,p[i*2]);x1=Math.max(x1,p[i*2]);z0=Math.min(z0,p[i*2+1]);z1=Math.max(z1,p[i*2+1])}
   const o={id,a:r[0],b:r[1],cls:m.cls[r[2]],ci:r[2],link:r[3],name:r[4]<0||m.names[r[4]]=='Private Way'?'':m.names[r[4]],ow:r[5],lanes:r[6],turn:r[7],w:r[8]/10,sp:r[9],t0:r[10]/10,t1:r[11]/10,b0:r[12],b1:r[13],p,n,D,len:D[n-1],z:r[15]?r[15].map(v=>v/100):0,L:r[16]?r[16][0]:r[8]/20,R:r[16]?r[16][1]:r[8]/20,mk:r[17]||0,bb:[x0,z0,x1,z1]};(LK.nodes[o.a]??=[]).push([id,0]);(LK.nodes[o.b]??=[]).push([id,1]);return o});

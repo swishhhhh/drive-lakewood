@@ -14,7 +14,7 @@ const start=(c,why)=>{if(!P||copCar()||LK.crash.D.sunk)return false;if(W){if(!W.
 const release=c=>{c.chase=0;c.sp=0;c.kp=0;c.vf=null;c.con=c.q=null;c.path=null;const n=LK.near(c.x,c.z,c.y||0,2,r=>r.ci<=6);if(!n||n.d>16){c.r=n?n.r:LK.roads[0];c.still=c.park=1;return}const r=n.r,d=r.ow?0:Math.cos(c.h)*n.dx+Math.sin(c.h)*n.dz>=0?0:1,o=-(c.x-n.px)*n.dz+(c.z-n.pz)*n.dx;c.r=r;c.d=d;c.s=n.s;const L=LK.lanes(r,d);let b=0,e=99;L.forEach((a,i)=>{const v=a[cl((n.s/r.len*(a.length-1))|0,0,a.length-1)];if(Math.abs(v-o)<e){e=Math.abs(v-o);b=i}});c.li=b;c.lat=0;c.v=Math.min(c.v,5)};
 const end=()=>{if(!W)return;const l=W.cops;W=null;for(const c of l)if(LK.tr.cars.includes(c))release(c);ui()};
 const again=()=>{W.stage='go';W.hold=0;W.run=1;if(!W.why.includes('run'))W.why.push('run');ui()};
-const PO=LK.police={clear(){if(W)for(const c of W.cops){c.chase=0;c.sp=0}W=null;tr=[];base=0;ui()},get on(){return W},
+const PO=LK.police={release,clear(){if(W)for(const c of W.cops){c.chase=0;c.sp=0}W=null;tr=[];base=0;ui()},get on(){return W},
  honked(c){hk=hk.filter(t=>now()-t<9);hk.push(now());return hk.length>3?(hk=[],start(c,'horn')):false},
  // one cop in pursuit: along the way you drove, around whoever is in the way, up behind you
  drive(c,dt){if(c.crash||c.still||!W||dt<=0){c.v=0;return}const me=LK.me.S.len/2,dx=P.x-c.x,dz=P.z-c.z,D=Math.hypot(dx,dz),i=W.cops.indexOf(c);
