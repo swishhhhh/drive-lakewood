@@ -1,0 +1,88 @@
+// One clean lane plan for every street. The lines seen in the aerial photos are evidence, not the drawing: the plan keeps
+// lane counts steady along a road, joins centre lines where pieces meet, and the paint, the cars and the signs all follow it.
+(()=>{const cl=(x,a,b)=>x<a?a:x>b?b:x,med=a=>{const b=[...a].sort((p,q)=>p-q);return b[b.length>>1]};
+const at=(S,O,s)=>{let k=0;while(k<S.length-2&&S[k+1]<s)k++;return O[k]+(O[k+1]-O[k])*cl((s-S[k])/(S[k+1]-S[k]||1),0,1)};
+const STEP=6;// metres between samples of a centre line
+const cov=(q,r)=>(q[2][q[2].length-1]-q[2][0])/Math.max(1,r.len-(r.t0+r.t1)*.75);
+// divided roads: keep to our half of the gap between the two directions
+const half=r=>{if(r.hf)return r.hf;let L=r.L,R=r.R;if(r.ow&&r.name&&r.len>12)for(const f of[.2,.5,.8]){const q=LK.at(r,r.len*f),n=LK.near(q[0],q[1],q[4],1,t=>t.id!==r.id&&t.ow&&t.name===r.name);if(!n||n.d<2.5||n.d>r.L+r.R+4)continue;const l=-(n.px-q[0])*q[3]+(n.pz-q[1])*q[2];if(Math.abs(l)<n.d*.8)continue;if(l<0)L=Math.min(L,Math.max(1.9,n.d/2-.2));else R=Math.min(R,Math.max(1.9,n.d/2-.2))}return r.hf=[L,R]};
+const dirAt=(r,e)=>{const q=LK.at(r,e?r.len:0);return e?[-q[2],-q[3]]:[q[2],q[3]]};// pointing into the road from its end e
+let done=0;
+LK.planLanes=()=>{if(done)return;done=1;const R=LK.roads;for(const r of R){if(r.ci>6)continue;const n=Math.max(2,Math.ceil(r.len/STEP)+1),M={n,c:new Float32Array(n),yl:0,tw:0,nl:[1,1],sh:[0,0],pk:[null,null]};r.lp=M;const lines=r.mk?r.mk[0].filter(q=>q[2].length>1):[],Y=lines.filter(q=>q[0]),mid=(r.R-r.L)/2;
+  if(r.ow){const[hL]=half(r);M.c.fill(-hL+.35);continue}
+  // centre: the best yellow line, or the middle of a pair that runs most of the way (a shared turn lane)
+  const g=Y.map(q=>[cov(q,r),Math.abs(med(q[3])-mid),q]).filter(q=>q[0]>.35&&q[1]<Math.max(2.2,(r.L+r.R)*.28)).sort((a,b)=>b[0]-b[1]*.12-(a[0]-a[1]*.12));
+  let src=null;if(g.length){src=[g[0][2]];M.yl=g[0][0]>.45?1:0;for(const h of g.slice(1)){const w=Math.abs(med(h[2][3])-med(g[0][2][3]));if(w>2.5&&w<4.8&&h[0]>.6&&g[0][0]>.6&&r.ci<=4&&r.L+r.R>11.5){src.push(h[2]);M.tw=w;break}}}
+  for(let i=0;i<n;i++){const s=r.len*i/(n-1);let o=mid;if(src){o=0;for(const q of src)o+=at(q[2],q[3],s);o/=src.length}M.c[i]=cl(o,-r.L+2.7,r.R-2.7);if(r.L+r.R<5.4)M.c[i]=mid}
+  for(let k=0;k<4;k++){const q=M.c.slice();for(let i=1;i<n-1;i++)M.c[i]=(q[i-1]+q[i]*2+q[i+1])/4}}
+ // the piece that carries on straight at each end, same street
+ const nx=(r,e)=>{const k=e?'n1':'n0';if(r[k]!==undefined)return r[k];let b=null,bd=.82;const d=dirAt(r,e);for(const[id,f]of LK.nodes[e?r.b:r.a]){const t=R[id];if(t===r||!t.lp||t.name!==r.name||!!t.ow!=!!r.ow||Math.abs(t.ci-r.ci)>1)continue;if(r.ow&&f==e)continue;const q=dirAt(t,f),c=-(d[0]*q[0]+d[1]*q[1]);if(c>bd){bd=c;b=[t,f]}}return r[k]=b};LK.laneNext=nx;
+ // join the centre lines: both pieces meet in the middle of where each thought it was, eased out over 40 m
+ const fix=[];for(const r of R)if(r.lp)for(const e of[0,1]){const b=nx(r,e);if(!b)continue;const[t,f]=b,B=nx(t,f);if(!B||B[0]!==r)continue;const flip=f==e?-1:1,o=r.lp.c[e?r.lp.n-1:0],p=t.lp.c[f?t.lp.n-1:0]*flip;fix.push([r,e,(o+p)/2-o])}
+ for(const[r,e,d]of fix){const M=r.lp,z=Math.min(40,r.len*.8);for(let i=0;i<M.n;i++){const s=r.len*i/(M.n-1),u=e?r.len-s:s;if(u<z){const k=1-u/z;M.c[i]+=d*k*k*(3-2*k)}}}
+ for(const r of R)if(r.lp&&!r.ow)r.lp.c.forEach((o,i)=>{r.lp.c[i]=r.L+r.R<5.4?(r.R-r.L)/2:cl(o,-r.L+2.6,r.R-2.6)});
+ for(const r of R)if(r.lp&&r.ow){const[hL,hR]=half(r);r.lp.c.forEach((o,i)=>{r.lp.c[i]=cl(o,-r.L+.3,Math.max(-r.L+.3,r.R-2.9))})}
+ // width on each side of the centre line, for the driver going that way
+ const wid=(r,d)=>{const M=r.lp,[hL,hR]=half(r);if(r.ow){if(d)return 0;let w=1e9;for(let i=0;i<M.n;i++)w=Math.min(w,hR-M.c[i]);return Math.max(2.7,w-.35)}let w=1e9;for(let i=0;i<M.n;i++)w=Math.min(w,d?r.L+M.c[i]:r.R-M.c[i]);return w-(M.tw?M.tw/2:0)};
+ for(const r of R){const M=r.lp;if(!M)continue;const lines=r.mk?r.mk[0].filter(q=>!q[0]&&q[2].length>1):[];for(const d of[0,1]){if(r.ow&&d){M.nl[1]=0;continue}const W=wid(r,d),sg=d?-1:1,c0=med(M.c)*sg;M.w??=[];M.w[d]=W;
+   // lanes: count the lane lines that run most of the way, then check that they fit
+   const pos=lines.filter(q=>q[1]&&cov(q,r)>.4).map(q=>med(q[3])*sg-c0).filter(o=>o>2.3&&o<W-1.8).sort((a,b)=>a-b);let n=1,p=0;for(const o of pos)if(o-p>2.3){n++;p=o}
+   if(!pos.length&&r.ci<=4){const fit=Math.round((W-(r.ci<=1?1.8:.6))/3.7);n=r.ow?cl(r.ci==0&&!r.link?3:r.link?1:Math.max(fit,r.lanes||1),1,3):W>7.6&&r.ci<=3?2:1}
+   M.nl[d]=cl(Math.min(n,Math.max(1,Math.floor((W+.25)/2.75))),1,r.ci==0?4:3)}}
+ // steady counts: a short piece agrees with the pieces before and after it
+ for(let k=0;k<4;k++)for(const r of R){const M=r.lp;if(!M||r.ci>4)continue;for(const d of[0,1]){if(r.ow&&d)continue;const g=e=>{const b=nx(r,e);if(!b)return 0;const f=b[1]==e?1-d:d;return b[0].lp.nl[f]};const a=g(0),b=g(1),n=M.nl[d];let t=n;if(a&&b&&a==b&&a!=n&&r.len<260)t=a;else if(n>1&&r.len<70&&(a&&a<n&&!b||b&&b<n&&!a))t=n-1;if(t!=n&&M.w[d]>=t*2.7)M.nl[d]=t}}
+ for(let k=0;k<3;k++)for(const r of R){const M=r.lp;if(!M||r.ow)continue;const a=nx(r,0),b=nx(r,1),ta=a&&a[0].lp.tw,tb=b&&b[0].lp.tw;if(M.tw&&!ta&&!tb&&r.len<120)M.tw=0;else if(!M.tw&&ta&&tb&&r.L+r.R>11.5)M.tw=Math.min(ta,tb);if(!M.yl&&r.len<140&&(a&&a[0].lp.yl)&&(b&&b[0].lp.yl))M.yl=1}
+ for(const r of R)if(r.lp&&(r.ci<=4||r.lp.tw))r.lp.yl=1;
+ // which way can you go at the end of a road
+ for(const r of R){const M=r.lp;if(!M)continue;for(const d of[0,1]){if(r.ow&&d)continue;const e=d?0:1,k=dirAt(r,e),go=new Set;for(const[id,f]of LK.nodes[e?r.b:r.a]){const t=R[id];if(t===r||t.ow&&f||t.ci>7)continue;const q=dirAt(t,f),x=-k[0],z=-k[1],a=Math.atan2(x*q[1]-z*q[0],x*q[0]+z*q[1]);go.add(Math.abs(a)<.6?'T':Math.abs(a)>2.7?'U':a>0?'R':'L')}(M.go??=[])[d]=go;
+   // a turn pocket needs room, a real stop or light, and something in the photo that shows it
+   const stop=e?r.b1:r.b0;if(r.ow||M.tw||r.ci>4||!stop||!go.has('L')||go.size<2||r.len<45)continue;const W=M.w[d],n=M.nl[d],sg=d?-1:1,near=s=>e?r.len-s:s;const arrow=r.mk&&r.mk[3].some(q=>q[3]=='L'&&near(q[0])<95&&(q[2]>0)==!d),ln=r.mk&&r.mk[0].some(q=>!q[0]&&q[2].length>1&&Math.min(near(q[2][0]),near(q[2][q[2].length-1]))<28&&cov(q,r)<.7&&Math.abs(q[2][0]-q[2][q[2].length-1])>12&&med(q[3])*sg-med(M.c)*sg>2.2);
+   if((arrow||ln)&&r.len>=55&&W>=(n+1)*2.85)M.pk[d]={len:cl(r.len*.5,24,75),tp:Math.min(26,r.len*.4),w:Math.min(3.4,(W-.2)/(n+1))}}}};
+const cAt=(r,s)=>{const M=r.lp,k=cl(s/r.len,0,1)*(M.n-1),i=Math.min(M.n-2,k|0);return M.c[i]+(M.c[i+1]-M.c[i])*(k-i)};LK.centerAt=cAt;
+// how open the turn pocket is at s, 0..1
+const pkAt=(r,d,s)=>{const p=r.lp.pk[d];if(!p)return 0;const u=(d?s:r.len-s),k=cl((p.len+p.tp-u)/p.tp,0,1);return k*k*(3-2*k)};
+const lw=(r,d)=>{const M=r.lp,W=M.w[d],n=M.nl[d],mx=r.ci<=4?3.65:3.4;return n==1?Math.min(mx,W-.15):Math.min(mx,(W-.15)/n)};
+// sideways position of the inner edge of lane i at s (i = lane count gives the outer edge)
+const edge=(r,d,i,s)=>{const M=r.lp,w=lw(r,d),p=M.pk[d],k=p?pkAt(r,d,s):0,b=(M.tw/2)+i*w,o=p?b+(p.w*(i+1)-b)*k:b;return(d?-1:1)*(cAt(r,s)*(d?-1:1)+o)};LK.laneEdge=edge;
+// cars drift over gently where the lanes of two pieces do not quite line up: each piece gives way by half
+LK.lanes=(r,d)=>{const key=d?'l1':'l0';if(r[key])return r[key];const W=raw(r,d),L=W.map(a=>a.slice());if(r.lp&&!(r.ow&&d))for(const e of[0,1]){const b=LK.laneNext(r,e);if(!b)continue;const[t,f]=b,B=LK.laneNext(t,f);if(!B||B[0]!==r)continue;const v=(d?0:1)==e?(f?1:0):(f?0:1);if(t.ow&&v)continue;const q=f==e?-1:1,T=raw(t,v).map(a=>a[f?a.length-1:0]*q);if(!T.length)continue;const z=Math.min(36,r.len*.7);L.forEach((a,i)=>{const n=a.length,o=W[i][e?n-1:0];let m=T[0];for(const x of T)if(Math.abs(x-o)<Math.abs(m-o))m=x;const g=cl((m-o)/2,-1.8,1.8);if(Math.abs(g)<.05||Math.abs(m-o)>4.5)return;for(let j=0;j<n;j++){const u=r.len*(e?1-j/(n-1):j/(n-1));if(u<z){const k=1-u/z;a[j]+=g*k*k*(3-2*k)}}})}return r[key]=L};
+const raw=(r,d)=>{const key=d?'w1':'w0';if(r[key])return r[key];if(!done)LK.planLanes();const M=r.lp;if(!M||r.ow&&d){const o=(d?-1:1)*Math.max(.9,(d?r.L:r.R)/2);return r[key]=[r.sx?Float32Array.from(r.sx,(v,i)=>o*r.sq[i]+v):Float32Array.of(o,o)]}
+ const n=Math.max(2,Math.ceil(r.len/STEP)+1),L=[];for(let i=0;i<M.nl[d];i++){const a=new Float32Array(n);for(let j=0;j<n;j++){const s=r.len*j/(n-1);a[j]=(edge(r,d,i,s)+edge(r,d,i+1,s))/2}L.push(a)}return r[key]=L};
+// left turn pocket: {len, tp, at(s)} with len metres of full lane before the end, tp metres of opening, at(s) = its centre
+LK.pocket=(r,d)=>{const M=r.lp,p=M&&M.pk[d];if(M&&M.tw&&!r.ow&&(d?r.b0:r.b1)&&M.go&&M.go[d]&&M.go[d].has('L'))return{len:cl(r.len*.5,25,60),tp:20,shared:1,at:s=>cAt(r,s)};return p?{len:p.len,tp:p.tp,at:s=>(cAt(r,s)*(d?-1:1)+p.w/2)*(d?-1:1)}:null};
+LK.laneUse=(r,d)=>{const k=d?'u1':'u0';if(r[k])return r[k];const M=r.lp,n=LK.lanes(r,d).length;if(!M||!M.go||!M.go[d])return r[k]=Array(n).fill('LTR');const g=M.go[d],l=g.has('L')&&!LK.pocket(r,d)?'L':'',t=g.has('T')?'T':'',x=g.has('R')?'R':'',o=[];
+ if(n==1)o.push(l+t+x);else for(let i=0;i<n;i++)o.push(t?(i==0?l+(n>2&&l?'':'T'):i==n-1?'T'+x:'T'):l&&x?(i<n/2?'L':'R'):l||x||(g.has('L')?'L':''));return r[k]=o.map(q=>q||'T')};
+// a short piece between a ramp and a light has only one real stop: the end at the light
+const lit=(r,e)=>{const x=r.p[e?r.n*2-2:0],z=r.p[e?r.n*2-1:1];return LK.map.signals.some(s=>Math.hypot(s[0]/10-x,s[1]/10-z)<24)};
+LK.realStop=(r,e)=>r.len>70||!(r.b0&&r.b1)||lit(r,e)||!lit(r,1-e);
+// lines run straight on where only a ramp or a driveway joins
+LK.runsOn=(r,e)=>{const b=LK.laneNext(r,e);return!!b&&LK.nodes[e?r.b:r.a].every(([id])=>id===r.id||id===b[0].id||LK.roads[id].link||LK.roads[id].ci>=6)};
+// after the town is laid out: no lane may run through a wall that stands close to a wide shoulder
+LK.fitLanes=()=>{const C=LK.CELL||250,ok=new Map,polys=k=>{if(ok.has(k))return ok.get(k);const c=LK.cells.get(k),l=c?LK.solids(c).map(p=>{let a=1e9,b=1e9,d=-1e9,e=-1e9;for(let i=0;i<p.length;i+=2){a=Math.min(a,p[i]);d=Math.max(d,p[i]);b=Math.min(b,p[i+1]);e=Math.max(e,p[i+1])}return[a,b,d,e,p]}):[];ok.set(k,l);return l};let cut=0;
+ const wall=(x,z)=>{const i=Math.floor(x/C),j=Math.floor(z/C);for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++)for(const q of polys(a+','+b))if(x>q[0]&&x<q[2]&&z>q[1]&&z<q[3]&&LK.inPoly(q[4],x,z))return 1;return 0};
+ // a real concrete divider needs its strip in the middle
+ for(const q of(LK.street&&LK.street.bar)||[])if(!q[0]){const p=LK.dec(q[1]);for(let i=0;i<p.length;i+=2){const n=LK.near(p[i],p[i+1],0,1,r=>r.ci<=4&&r.lp&&!r.ow);if(!n||n.d>=n.r.w/2)continue;const M=n.r.lp;if(M.dv)continue;M.dv=1;const t=Math.max(M.tw||0,1.7),k=(t-(M.tw||0))/2;for(const d of[0,1])M.w[d]=Math.max(2.8*M.nl[d],M.w[d]-k);M.tw=t}}
+ for(const r of LK.roads){const M=r.lp;if(!M||r.z)continue;for(const d of[0,1]){while(M.nl[d]>0){const n=M.nl[d];let hit=0;for(let s=2;s<r.len&&!hit;s+=5){const o=LK.laneEdge(r,d,n,s),q=LK.at(r,s);for(const g of[-1.6,0,.5]){const v=o+(d?-g:g);if(wall(q[0]-q[3]*v,q[1]+q[2]*v)){hit=1;break}}}if(!hit)break;cut++;if(n>1)M.nl[d]--;else{M.w[d]=Math.max(2.7,M.w[d]-.7);if(M.w[d]<=2.7)break}}r.l0=r.l1=r.w0=r.w1=r.u0=r.u1=undefined}
+  // still a wall in the way: the whole street steps aside there
+  if(r.len<6)continue;const N=M.n,sh=new Float32Array(N);let any=0;const cnt=(s,k)=>{let c=0;const q=LK.at(r,s);for(const d of r.ow?[0]:[0,1]){const n=M.nl[d];if(!n)continue;const o=(LK.laneEdge(r,d,n-1,s)+LK.laneEdge(r,d,n,s))/2+k;for(const g of[-1.25,0,1.25])if(wall(q[0]-q[3]*(o+g),q[1]+q[2]*(o+g)))c++}return c};
+  for(let i=0;i<N;i++){const s=i/(N-1)*r.len;let b=cnt(s,0);if(!b)continue;let bk=0;for(let k=.3;k<=3.3&&b;k+=.3)for(const g of[k,-k]){const c=cnt(s,g);if(c<b){b=c;bk=g}}if(bk){sh[i]=bk+Math.sign(bk)*.25;any=1}}
+  if(any){let a=sh;for(let t=0;t<2;t++){const o=a.slice();for(let i=0;i<N;i++)for(const j of[i-1,i+1])if(j>=0&&j<N&&Math.abs(a[j])>Math.abs(o[i]))o[i]=a[j]*(t?.55:1);a=o}for(let i=0;i<N;i++)M.c[i]+=a[i];M.moved=1;r.l0=r.l1=r.w0=r.w1=r.u0=r.u1=undefined}}
+ // driveways and private lanes: step or squeeze past the corners of buildings
+ for(const r of LK.roads){if(r.lp||r.z||r.ci<5||r.len<5)continue;const N=Math.ceil(r.len/3)+1,K=new Float32Array(N),Q=new Float32Array(N).fill(1),a0=Math.max(.9,r.R/2),a1=-Math.max(.9,r.L/2);let any=0;const cnt=(s,k,q)=>{let c=0;const p=LK.at(r,s);for(const o of r.ow?[a0]:[a0,a1])for(const g of[-1.3,0,1.3]){const v=o*q+k+g;if(wall(p[0]-p[3]*v,p[1]+p[2]*v))c++}return c};
+  for(let i=0;i<N;i++){const s=i/(N-1)*r.len;let b=cnt(s,0,1),B=[0,1];if(!b)continue;for(const q of[1,.4])for(let k=0;k<=4.5&&b;k+=.3)for(const g of[k,-k]){const c=cnt(s,g,q);if(c<b){b=c;B=[g,q]}}K[i]=B[0]+(B[0]?Math.sign(B[0])*.2:0);Q[i]=B[1];any=1}
+  if(any){let a=K,q=Q;for(let t=0;t<3;t++){const o=a.slice(),w=q.slice();for(let i=0;i<N;i++)for(const j of[i-1,i+1])if(j>=0&&j<N){if(Math.abs(a[j])*(t?.6:1)>Math.abs(o[i]))o[i]=a[j]*(t?.6:1);if(q[j]<w[i])w[i]=t?(q[j]+w[i])/2:q[j]}a=o;q=w}r.sx=a;r.sq=q;r.l0=r.l1=r.w0=r.w1=r.u0=r.u1=undefined}}
+ return LK.laneCuts=cut};
+// is this spot inside a driving lane of a real street
+LK.inLane=(x,z)=>{const v=LK.near(x,z,0,1,r=>r.ci<=7&&!r.z);if(v&&v.d<(v.r.name&&!v.r.lp&&v.r.ci<=7?3.4:v.r.name&&v.r.ci<=6?2.2:1.6))return true;const n=LK.near(x,z,0,1,r=>r.ci<=4&&r.lp&&!r.z);if(!n||n.d>14)return false;const o=-(x-n.px)*n.dz+(z-n.pz)*n.dx,M=n.r.lp,s=n.s,a=n.r.ow?LK.laneEdge(n.r,0,0,s):LK.laneEdge(n.r,1,M.nl[1],s),b=LK.laneEdge(n.r,0,M.nl[0],s);return o>a-1&&o<b+1};
+// ---------------------------------------------------------------- posts must stand beside the pavement
+const pen=(x,z,pad)=>{let w=0,n=null;const cx=Math.floor(x/64),cz=Math.floor(z/64);for(let a=cx-1;a<=cx+1;a++)for(let c=cz-1;c<=cz+1;c++){const g=LK.grid.get(a+','+c);if(g)for(let k=0;k<g.length;k+=2){const r=LK.roads[g[k]];if(r.ci>7||r.z)continue;const i=g[k+1],ax=r.p[i*2],az=r.p[i*2+1],dx=r.p[i*2+2]-ax,dz=r.p[i*2+3]-az,l=Math.hypot(dx,dz)||1,t=((x-ax)*dx+(z-az)*dz)/l/l;if(t<-.02||t>1.02)continue;const o=(-(x-ax)*dz+(z-az)*dx)/l,p=(o>0?r.R-o:r.L+o)+pad;if(p>w){w=p;n=[r,(o>0?1:-1)*-dz/l,(o>0?1:-1)*dx/l,p,(o>0?r.L+o:r.R-o)+pad]}}}return n};LK.inRoad=pen;
+const out=(x,z,pad)=>{const x0=x,z0=z;for(let k=0;k<7;k++){const n=pen(x,z,pad);if(!n)return[x,z,Math.hypot(x-x0,z-z0)];x+=n[1]*(n[3]+.08);z+=n[2]*(n[3]+.08)}
+ let b=null;for(let R=2;R<16&&!b;R+=1.5)for(let a=0;a<16&&!b;a++){const u=x0+Math.cos(a*.3927)*R,v=z0+Math.sin(a*.3927)*R;if(!pen(u,v,pad))b=[u,v,R]}return b};LK.offRoad=out;
+LK.clearPosts=()=>{const m=LK.map,st={};const mv=(k,l,pad,mx)=>{const o=[];let c=0,d=0;for(const s of l){const q=out(s[0]/10,s[1]/10,pad);if(!q||q[2]>mx){d++;continue}if(q[2]>.05){c++;s[0]=q[0]*10;s[1]=q[1]*10}o.push(s)}st[k]=[l.length,c,d];return o};
+ m.stops=mv('stops',m.stops,.7,9);m.signs=mv('names',m.signs,.8,14);m.lamps=mv('lamps',m.lamps,.9,14);
+ // light poles: the arm grows by as much as the pole steps back, so the heads stay over their lanes
+ let c=0;for(const s of m.signals)for(const g of s[3]){const x=g[0]/10,z=g[1]/10,q=out(x,z,1.0);if(!q||q[2]<.05)continue;c++;const a=g[2]/1000,k=(q[0]-x)*-Math.sin(a)+(q[1]-z)*Math.cos(a);g[0]=q[0]*10;g[1]=q[1]*10;g[3]=cl(g[3]+k*10,25,190)}st.signals=[m.signals.length,c];
+ // utility poles take their wires along
+ const P=LK.dec(m.poles),mp=new Map,K=(x,z)=>Math.round(x*2)+','+Math.round(z*2),Q=[];let pc=0,pd=0;for(let i=0;i<P.length;i+=2){const q=out(P[i],P[i+1],.7);if(!q||q[2]>12){pd++;continue}if(q[2]>.05){pc++;for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)mp.set((Math.round(P[i]*2)+a)+','+(Math.round(P[i+1]*2)+b),q)}Q.push([q[0],q[1]])}
+ LK.polePts=Q;LK.poleMove=(x,z)=>mp.get(K(x,z))||[x,z];st.poles=[P.length/2,pc,pd];return LK.postStats=st};
+})();

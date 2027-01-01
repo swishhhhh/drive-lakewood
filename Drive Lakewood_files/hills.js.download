@@ -1,0 +1,36 @@
+// The lie of the land. Everything in the game is worked out on a flat plane; the real height of the ground is added when it is drawn
+(()=>{const T=THREE,X0=-5000,Z0=-5100,NX=1001,NZ=1151,S=10;let H=new Float32Array(NX*NZ);
+LK.hy=(x,z)=>{const u=Math.min(Math.max((x-X0)/S,0),NX-1.001),v=Math.min(Math.max((z-Z0)/S,0),NZ-1.001),i=u|0,j=v|0,p=u-i,q=v-j,k=j*NX+i,b=H[k+1],c=H[k+NX];if(p+q<1){const a=H[k];return a+(b-a)*p+(c-a)*q}const d=H[k+NX+1];return d+(c-d)*(1-p)+(b-d)*(1-q)};
+// steepness along a heading, rise over run
+LK.slope=(x,z,a,l=3)=>{const c=Math.cos(a)*l,s=Math.sin(a)*l;return(LK.hy(x+c,z+s)-LK.hy(x-c,z-s))/(2*l)};
+LK.hillGL=`uniform highp sampler2D tHill;
+float hillAt(vec2 w){vec2 g=clamp((w-vec2(${X0}.,${Z0}.))/${S}.,vec2(0.),vec2(${NX-1}.001,${NZ-1}.001)-.01);ivec2 i=ivec2(floor(g));vec2 f=g-vec2(i);float b=texelFetch(tHill,i+ivec2(1,0),0).r,c=texelFetch(tHill,i+ivec2(0,1),0).r;if(f.x+f.y<1.){float a=texelFetch(tHill,i,0).r;return a+(b-a)*f.x+(c-a)*f.y;}float d=texelFetch(tHill,i+ivec2(1,1),0).r;return d+(c-d)*(1.-f.x)+(b-d)*(1.-f.y);}
+`;
+{const C=T.ShaderChunk,put=(k,a,b)=>{if(!C[k].includes(a))throw new Error('hills '+k);C[k]=C[k].replace(a,b)};C.clipping_planes_pars_vertex=LK.hillGL+C.clipping_planes_pars_vertex;
+ put('project_vertex','mvPosition = modelViewMatrix * mvPosition;','float hH=0.;\n#ifndef NOHILL\nhH=hillAt((modelMatrix*mvPosition).xz);\n#endif\nmvPosition=modelViewMatrix*mvPosition;mvPosition.xyz+=viewMatrix[1].xyz*hH;');
+ put('worldpos_vertex','worldPosition = modelMatrix * worldPosition;','worldPosition=modelMatrix*worldPosition;worldPosition.y+=hH;');
+ const sp=T.ShaderLib.sprite,a='vec4 mvPosition = modelViewMatrix * vec4( 0.0, 0.0, 0.0, 1.0 );';if(!sp.vertexShader.includes(a))throw new Error('hills sprite');sp.vertexShader=sp.vertexShader.replace(a,a+'\n#ifndef NOHILL\nmvPosition.xyz+=viewMatrix[1].xyz*hillAt(modelMatrix[3].xz);\n#endif')}
+LK.loadHills=async()=>{const b=await(await fetch('hills.png')).blob(),im=await createImageBitmap(b,{colorSpaceConversion:'none',premultiplyAlpha:'none'}),c=document.createElement('canvas');c.width=NX;c.height=NZ;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);const d=g.getImageData(0,0,NX,NZ).data;for(let i=0;i<H.length;i++)H[i]=(d[i*4]*256+d[i*4+1])/100-10;
+ const t=LK.hillTex=new T.DataTexture(H,NX,NZ,T.RedFormat,T.FloatType);t.minFilter=t.magFilter=T.NearestFilter;t.generateMipmaps=false;t.needsUpdate=true;t.clone=()=>t;for(const k of['basic','lambert','phong','standard','toon','matcap','points','dashed','depth','distanceRGBA','shadow','sprite','physical','normal'])if(T.ShaderLib[k])T.ShaderLib[k].uniforms.tHill={value:t}};
+// things are looked for where they are drawn
+{const f=T.Frustum.prototype.intersectsSphere,s=new T.Sphere;T.Frustum.prototype.intersectsSphere=function(q){s.center.copy(q.center);s.center.y+=LK.hy(q.center.x,q.center.z);s.radius=q.radius*1.03+(q.radius>60?14:3);return f.call(this,s)||q.radius<4&&f.call(this,q)}}
+// keep a building upright: its corners stop following the ground, only its foot does
+LK.rigid=(b,n0,n1,h,foot=.06)=>{for(let i=n0;i<n1;i++){const k=i*3,y=b.p[k+1];b.p[k+1]=y<=foot?y-.55:y+h-LK.hy(b.p[k],b.p[k+2])}};
+// the floor level of a building: the ground around it, a little on the high side
+LK.floorOf=r=>{const f=LK.fr(r[3]/10,r[4]/10,r[5]/1000),q=LK.dec(r[7]);let s=0,m=-1e9,n=0;for(let i=0;i<q.length;i+=2){const w=f.w(q[i],0,q[i+1]),h=LK.hy(w[0],w[2]);s+=h;n++;m=Math.max(m,h)}const a=n?s/n:LK.hy(f.x,f.z);return a+Math.min(.7,(m-a)*.35)};
+// how a car stands on the slope: true height, nose up or down, leaning left or right
+LK.tilt=(c,x,y,z,h,S)=>{const t=c.tl??={y:0,p:0,r:0,x:1e9,z:0,a:0},co=Math.cos(h),s=Math.sin(h),L=S.len*.31,W=S.wid*.45,h0=LK.hy(x,z);if(y<.25){const f=LK.hy(x+co*L,z+s*L),b=LK.hy(x-co*L,z-s*L),r=LK.hy(x-s*W,z+co*W),l=LK.hy(x+s*W,z-co*W);t.y=y+(f+b)*.35+h0*.3;t.p=Math.atan2(f-b,2*L);t.r=Math.atan2(l-r,2*W);t.x=1e9}
+ else{t.y=y+h0;t.r=0;const d=(x-t.x)*co+(z-t.z)*s;if(Math.abs(d)>40){t.x=x;t.z=z;t.a=t.y;t.p*=.5}else if(Math.abs(d)>1.4){t.p+=(Math.max(-.12,Math.min(.12,Math.atan2(t.y-t.a,d)))-t.p)*.5;t.x=x;t.z=z;t.a=t.y}}return t};
+// solid things that already know their true height
+{let dm;LK.noHill=o=>{o.traverse(m=>{if(!m.isMesh&&!m.isSprite&&!m.isPoints)return;for(const q of[].concat(m.material))if(!(q.defines&&q.defines.NOHILL)){q.defines=Object.assign({},q.defines,{NOHILL:1});q.needsUpdate=true}if(!dm){dm=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking});dm.defines={NOHILL:1}}m.customDepthMaterial=dm;m.frustumCulled=false});return o}}
+// cut flat surfaces along the height grid, so they lie on it exactly
+LK.drape=(b,norm)=>{for(const _ of LK.drapeGen(b,norm));return b};
+LK.drapeGen=function*(b,norm){let ix=b.ix,w=0;const val=(i,f)=>f==0?b.p[i*3]/S:f==1?b.p[i*3+2]/S:(b.p[i*3]+b.p[i*3+2])/S;
+ for(let f=0;f<3;f++){const out=[],mem=new Map;const mid=(i,j,k)=>{const a=i<j?i:j,c=i<j?j:i,key=(a*1048576+c)*64+(k&63);let m=mem.get(key);if(m!==undefined)return m;const va=val(a,f),vc=val(c,f),t=(k-va)/(vc-va);if(b.n>=b.cap)b.grow();m=b.n++;for(let q=0;q<3;q++)b.p[m*3+q]=b.p[a*3+q]+(b.p[c*3+q]-b.p[a*3+q])*t;if(f==0)b.p[m*3]=k*S;else if(f==1)b.p[m*3+2]=k*S;for(let q=0;q<4;q++){b.nn[m*4+q]=b.nn[a*4+q]+(b.nn[c*4+q]-b.nn[a*4+q])*t;b.t[m*4+q]=b.t[a*4+q]}for(let q=0;q<2;q++)b.u[m*2+q]=b.u[a*2+q]+(b.u[c*2+q]-b.u[a*2+q])*t;mem.set(key,m);return m};
+  for(let q=0;q<ix.length;q+=3){if(++w%2600==0)yield;const a=ix[q],c=ix[q+1],d=ix[q+2],va=val(a,f),vc=val(c,f),vd=val(d,f),lo=Math.min(va,vc,vd),hi=Math.max(va,vc,vd);let k=Math.floor(lo+1e-4)+1;if(k>=hi-1e-4){out.push(a,c,d);continue}let P=[a,c,d];for(;k<hi-1e-4&&P.length>2;k++){const L=[],G=[];for(let i=0;i<P.length;i++){const u=P[i],w=P[(i+1)%P.length],du=val(u,f)-k,dw=val(w,f)-k;if(du<=1e-4)L.push(u);if(du>=-1e-4)G.push(u);if(du<-1e-4&&dw>1e-4||du>1e-4&&dw<-1e-4){const m=mid(u,w,k);L.push(m);G.push(m)}}for(let i=1;i<L.length-1;i++)out.push(L[0],L[i],L[i+1]);P=G}for(let i=1;i<P.length-1;i++)out.push(P[0],P[i],P[i+1])}
+  ix=out}
+ b.ix=ix;yield;if(norm)for(let i=0;i<b.n;i++)if(b.nn[i*4+1]>120){const x=b.p[i*3],z=b.p[i*3+2],u=(LK.hy(x-6,z)-LK.hy(x+6,z))/12,v=(LK.hy(x,z-6)-LK.hy(x,z+6))/12,m=127/Math.hypot(u,1,v);b.nn[i*4]=u*m;b.nn[i*4+1]=m;b.nn[i*4+2]=v*m}};
+// water lies level whatever the ground does
+LK.level=(b,n0,n1,c,w)=>{const x0=c.i*LK.CELL,z0=c.j*LK.CELL;for(let i=n0;i<n1;i++){const x=b.p[i*3],z=b.p[i*3+2],u=(x-x0)/LK.CELL,v=(z-z0)/LK.CELL,h=typeof w=='number'?w:((w[0]*(1-u)+w[1]*u)*(1-v)+(w[2]*(1-u)+w[3]*u)*v)/100;b.p[i*3+1]+=h-LK.hy(x,z)}};
+LK.waterAt=(x,z)=>{const c=LK.cells.get(LK.key(x,z));if(!c)return null;const W=c.d.water||[];for(let n=0;n<W.length;n++){const q=LK.dec(W[n][0]);if(LK.inPoly(q,x,z)&&c.d.wl&&c.d.wl[n]){const w=c.d.wl[n],u=(x-c.i*LK.CELL)/LK.CELL,v=(z-c.j*LK.CELL)/LK.CELL;return((w[0]*(1-u)+w[1]*u)*(1-v)+(w[2]*(1-u)+w[3]*u)*v)/100}}return null};
+})();

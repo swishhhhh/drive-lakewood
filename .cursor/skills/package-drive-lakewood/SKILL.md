@@ -32,8 +32,8 @@ Include the current game folder contents needed to run offline or on the LAN:
 
 - `Drive Lakewood.html`
 - `Drive Lakewood_files/`
-- `air/`, `tex/`, and the map JSON files
-- launchers: `play.bat`, `start_server.py`, `start_server.bat`, and `start_lan.bat` if present
+- `air/`, `tex/`, `hills.png`, and the map JSON files (`map.json`, `chunks*.json`, `street.json`, and the rest)
+- launchers: `play.bat`, `start_server.py`, `start_server.bat`, `start_lan.bat`, and `stop_servers.bat` if present
 
 Leave out `_peek.py`, `_fetch_offline.py`, `__pycache__/`, `.cursor/`, and zip files.
 

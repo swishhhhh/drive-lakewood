@@ -46,9 +46,12 @@ def main():
         "DriveLakewood/play.bat",
         "DriveLakewood/start_server.py",
         "DriveLakewood/map.json",
+        "DriveLakewood/street.json",
+        "DriveLakewood/hills.png",
         "DriveLakewood/air/index.json",
         "DriveLakewood/tex/sky.hdr",
         "DriveLakewood/Drive Lakewood_files/main.js.download",
+        "DriveLakewood/Drive Lakewood_files/hills.js.download",
     ]
     missing = [name for name in required if name not in names]
     if missing:
