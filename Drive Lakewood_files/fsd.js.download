@@ -1,0 +1,353 @@
+// Self-driving for the Tesla Model 3 and Cybertruck, only during a Plan my day run
+(()=>{const PI=Math.PI,ang=a=>Math.atan2(Math.sin(a),Math.cos(a)),cl=(x,a,b)=>x<a?a:x>b?b:x,$=i=>document.getElementById(i);
+const MODES={
+ law:{id:'law',name:'Law-abiding',blurb:'Speed limits, full stops, wait at reds and school buses.',mul:1,add:0,acc:2.4,brk:5.2,gap:2.4,look:1.05,yellow:0,roll:0,red:0,left:1,push:0},
+ careful:{id:'careful',name:'Careful',blurb:'Close to the limit, stops at lights, cautious on lefts.',mul:1,add:.9,acc:3.1,brk:5.6,gap:2.1,look:1.12,yellow:.35,roll:0,red:0,left:.7,push:.15},
+ lakewood:{id:'lakewood',name:'Lakewood',blurb:'A little over the limit, yellow means go, rolling stops when there is a gap.',mul:1.08,add:2.2,acc:3.8,brk:6.2,gap:1.55,look:1.2,yellow:1,roll:1,red:0,left:.28,push:.45},
+ chaya:{id:'chaya',name:'Chaya',blurb:'Late for pickup. The limit, the light, and everyone else are suggestions.',mul:1.22,add:5.4,acc:5.2,brk:7.1,gap:1.05,look:1.28,yellow:1,roll:1,red:.72,left:.05,push:.85,pass:1,cut:1,grass:1}
+};
+const JOKES={
+ law:['A full stop. In Lakewood. The Tesla insisted.','The speed limit is the speed. Who knew.','It waited for the green. The car behind is writing a strongly worded letter.'],
+ careful:['The car is driving. You are supervising. Allegedly.','Smooth, polite, and still late if Route 9 has other plans.','Hands off. Eyes open. The babysitter is not impressed either way.'],
+ lakewood:['It drives like it lives here.','Yellow means go. The Tesla learned that on County Line.','A rolling stop. Very local. Very illegal. Very on time.'],
+ chaya:['Chaya mode. Hold onto the kugel.','The light was red. The Tesla disagreed.','Speed limit: a rumor. The dentist is not a rumor.','Everyone else can wait. Pickup cannot.','Late for the babysitter is not a Tesla setting. Apparently it is now.']
+};
+const Q=[0,0,0,0];let U,P,K,ck=()=>'';const F=LK.fsd={on:0,mode:'careful',tgt:0,sig:0,used:0,modes:{}};
+try{const m=localStorage.getItem('lk.fsd');if(m&&MODES[m])F.mode=m}catch(e){}
+const can=()=>!!(LK.run&&LK.run.on&&/^(tesla|cyber)$/.test(ck())&&!(LK.crash&&LK.crash.D&&LK.crash.D.dead));
+const stop=()=>{const R=LK.run&&LK.run.on;return R&&R.stops[R.i]};
+const save=()=>{try{localStorage.setItem('lk.fsd',F.mode)}catch(e){}};
+const joke=()=>{if(LK.run&&LK.run.jokes===false)return;const L=JOKES[F.mode];if(!L||Math.random()>.55)return;const t=L[(Math.random()*L.length)|0],e=$('pop'),p=$('popt'),n=$('popp');if(!e||!p)return;p.textContent=t;if(n){n.textContent='';n.className=''}e.classList.remove('on');void e.offsetWidth;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),4200)};
+const ui=()=>{const box=$('fsd');if(!box)return;const ok=can();box.hidden=!ok;document.body.classList.toggle('fsdok',ok);document.body.classList.toggle('fsd',ok&&F.on);if(!ok){if(F.on)off(0);return}const b=$('fsdb'),m=MODES[F.mode];b.setAttribute('aria-pressed',F.on?'true':'false');b.textContent=F.on?'Self-driving on':'Self-driving';[...$('fsdm').children].forEach(x=>x.setAttribute('aria-pressed',x.dataset.m==F.mode?'true':'false'));$('fsdd').textContent=m.blurb;$('fsds').hidden=!F.on;$('fsds').textContent='Self-driving · '+m.name};
+const jammed=(n,A)=>{if((LK._dem||0)>=.5)return 1;if(n&&LK.nav.level&&LK.nav.level(n.r.id,dirOf(n,P.a))>=2)return 1;if(A&&A.gap<16&&A.vb<4.2)return 1;const R=LK.nav.route;if(R&&LK.nav.level){const i=R.cur||0;for(let j=i;j<Math.min(R.ks.length,i+7);j++)if(LK.nav.level(R.ks[j]>>1,R.ks[j]&1)>=2)return 1}return 0};
+const usesCut=R=>!!(R&&R.ks.some(k=>LK.roads[k>>1].ci>=7));
+const maybeCut=(force)=>{const M=MODES[F.mode],s=stop();if(!M.cut||!F.on||!s||!P){F.cutOn=0;return}if(Math.hypot(P.x-s.at.x,P.z-s.at.z)<42)return;const n=P.n||LK.near(P.x,P.z,P.y,2);F.cutOn=jammed(n)?1:0;if(!F.cutOn)return;if(!force&&F.cutT&&performance.now()-F.cutT<2200)return;F.cutT=performance.now();const street=LK.nav.find(P,s.at),cut=LK.nav.find(P,s.at,{cut:1});if(cut&&usesCut(cut)&&street&&cut.s<street.s*.97&&cut.len<street.len*1.12){LK.nav.route=cut;LK.nav.off=0}};
+const routeTo=()=>{const s=stop();if(!s||!P)return;const n=P.n,R=LK.nav.route;let ok=0;if(R&&n)ok=R.set.has(n.r.id*2)||R.set.has(n.r.id*2+1);if(!ok){maybeCut(1);const R2=LK.nav.route;if(!R2||!(n&&(R2.set.has(n.r.id*2)||R2.set.has(n.r.id*2+1))))LK.nav.go(P,s.at)}};
+const on=()=>{if(!can()){U.say(/tesla|cyber/.test(ck())?'Start a Plan my day run first':'Self-driving is only on the Tesla and Cybertruck');return}if(LK.crash.D.dead)return;F.on=1;routeTo();maybeCut(1);F.used=1;F.modes[F.mode]=1;if(LK.run.on){LK.run.on.fsd=1;LK.run.on.fsdM=F.mode}K.g=K.b=K.l=K.r=K.h=0;ui();U.say('Self-driving on: '+MODES[F.mode].name);joke()};
+const off=(why)=>{if(!F.on){ui();return}F.on=0;F.tgt=0;F.sig=0;F.sigHold=0;F.ut=0;F.pass=0;F.passWho=null;F.grass=0;F.grassWho=null;F.cutOn=0;K.g=K.b=K.l=K.r=0;ui();if(why)U.say(why)};
+F.take=()=>{if(F.on)off('You took the wheel')};
+F.toggle=()=>{if(!can()){ui();return}F.on?off('Self-driving off'):on()};
+F.setMode=m=>{if(!MODES[m])return;F.mode=m;save();if(F.on){F.modes[m]=1;if(LK.run.on)LK.run.on.fsdM=Object.keys(F.modes).length>1?'mixed':m;U.say(MODES[m].name+': '+MODES[m].blurb);maybeCut(1)}ui()};
+F.sync=k=>{if(k)ck=typeof k=='function'?k:()=>k;if(!can()&&F.on)off(0);ui()};
+F.off=off;
+const dirOf=(n,a)=>n.r.ow?0:Math.cos(a)*n.dx+Math.sin(a)*n.dz>0?0:1;
+const laneNear=(r,d,s,x,z)=>{const L=LK.lanes(r,d);let b=0,e=1e9;for(let i=0;i<L.length;i++){LK.lanePt(r,d,i,s,Q);const dd=Math.hypot(Q[0]-x,Q[1]-z);if(dd<e){e=dd;b=i}}return b};
+const wantLane=(r,d,turn)=>{const n=LK.lanes(r,d).length;if(n<2)return 0;if(turn<0)return 0;if(turn>0)return n-1;return n-1};
+const turnOn=(R,i)=>{if(!R)return 0;const here=LK.roads[R.ks[Math.max(0,i)]>>1];for(const s of R.steps){if(s.i<=i)continue;if(s.t=='Turn left'||s.t=='Turn right'||s.t=='Make a U-turn')return s.dir;if(here&&s.name&&s.name!=here.name)return s.dir}return 0};
+const turnInfo=(R,i,remain)=>{
+ if(!R)return{dir:0,dist:1e9};
+ let step=null;const here=LK.roads[R.ks[Math.max(0,i)]>>1];
+ for(const s of R.steps){if(s.i<=i)continue;if(s.t=='Turn left'||s.t=='Turn right'||s.t=='Make a U-turn'||here&&s.name&&s.name!=here.name){step=s;break}}
+ if(!step)return{dir:0,dist:1e9};
+ let dist=Math.max(0,remain);for(let j=i+1;j<step.i&&j<R.ks.length;j++)dist+=LK.roads[R.ks[j]>>1].len;
+ return{dir:step.dir,dist,at:step.i};
+};
+const onRoute=(R,n,a)=>{if(!R||!n)return-1;const f=dirOf(n,a);let i=R.ks.indexOf(n.r.id*2+f);if(i<0)i=R.ks.indexOf(n.r.id*2+(1-f));return i};
+const roadNow=P=>{
+ let n=P.n;if(!n||Math.hypot(P.x-n.px,P.z-n.pz)>14)n=LK.near(P.x,P.z,P.y,2)||n;
+ const R=LK.nav.route;if(!R||!n)return n;
+ const cur=R.cur||0,ids=new Set;for(let i=Math.max(0,cur-1);i<Math.min(R.ks.length,cur+5);i++)ids.add(R.ks[i]>>1);
+ const on=LK.near(P.x,P.z,P.y,2,r=>ids.has(r.id));
+ if(on&&on.d<on.r.w/2+1.6)return on;
+ if(ids.has(n.r.id))return n;
+ return on||n;
+};
+const sample=(P,n,look)=>{
+ const R=LK.nav.route;if(!n)return null;
+ let i=onRoute(R,n,P.a),r=n.r,d=dirOf(n,P.a),s=n.s;
+ if(i>=0){d=R.ks[i]&1;r=LK.roads[R.ks[i]>>1];if(r!==n.r)s=d?r.len-1:1}
+ else if(R){i=R.cur||0;r=LK.roads[R.ks[i]>>1];d=R.ks[i]&1;s=d?Math.min(r.len-1,n.s):Math.max(1,n.s);if(r!==n.r){const q=LK.near(P.x,P.z,P.y,2,t=>t===r);if(q)s=q.s}}
+ const remain=d?s:r.len-s,info=turnInfo(R,Math.max(0,i),remain),turn=info.dist<70?info.dir:0;let li=wantLane(r,d,turn);if(i<0)li=laneNear(r,d,s,P.x,P.z);
+ LK.lanePt(r,d,cl(li,0,LK.lanes(r,d).length-1),s,Q);const here={x:Q[0],z:Q[1],h:Q[2]};
+ let left=look,guard=0;
+ while(guard++<18){
+  const toEnd=d?s:r.len-s;
+  if(left<=toEnd+.2||!R||i<0||i>=R.ks.length-1&&left>toEnd){
+   const ns=d?Math.max(.8,s-left):Math.min(r.len-.8,s+left);
+   LK.lanePt(r,d,cl(li,0,LK.lanes(r,d).length-1),ns,Q);return{x:Q[0],z:Q[1],h:Q[2],r,d,s:ns,i,turn:info.dir,toEnd:remain,here,turnD:info.dist};
+  }
+  left-=Math.max(0,toEnd);i++;if(!R||i>=R.ks.length){LK.lanePt(r,d,li,d?.8:r.len-.8,Q);return{x:Q[0],z:Q[1],h:Q[2],r,d,s:nsSafe(d,r),i,turn:info.dir,toEnd:remain,here,turnD:info.dist}}
+  r=LK.roads[R.ks[i]>>1];d=R.ks[i]&1;s=d?r.len-.8:.8;{const inf=turnInfo(R,i,d?s:r.len-s);li=wantLane(r,d,inf.dist<70?inf.dir:0)}
+ }
+ LK.lanePt(r,d,0,s,Q);return{x:Q[0],z:Q[1],h:Q[2],r,d,s,i,turn:info.dir,toEnd:remain,here,turnD:info.dist};
+};
+const nsSafe=(d,r)=>d?.8:r.len-.8;
+
+const ahead=(P,S)=>{
+ const ca=Math.cos(P.a),sa=Math.sin(P.a),R=Math.max(16,Math.abs(P.v)*3.4+14);let gap=1e9,vb=0,who=null;
+ const see=(x,z,hl,w,v,h,tag)=>{const dx=x-P.x,dz=z-P.z,f=dx*ca+dz*sa;if(f<.4||f>R+hl)return;const l=Math.abs(-dx*sa+dz*ca);if(l>w+S.wid/2+.55)return;const g=f-hl-S.len/2;if(g<gap){gap=g;vb=v*Math.max(0,Math.cos((h||0)-P.a));who=tag}};
+ for(const c of LK.tr.cars){if(c.bed||Math.abs(c.x-P.x)>50||Math.abs(c.z-P.z)>50)continue;see(c.x,c.z,c.hl,c.w2,c.v||0,c.h,c)}
+ for(const e of LK.parkNear||[]){const o=e[4];if(Math.abs(o.x-P.x)>28||Math.abs(o.z-P.z)>28)continue;see(o.x,o.z,o.hl,o.w2,0,o.h,o)}
+ for(const p of LK.tr.peds||[]){if(p.dead||p.gone)continue;see(p.x,p.z,.4,.4,0,0,p)}
+ return{gap,vb,who};
+};
+const lights=(P,n,M,toEnd,v)=>{
+ if(!n)return{hold:0,v:99};
+ const r=n.r,d=dirOf(n,P.a),node=d?r.a:r.b,lt=LK.lightFor?LK.lightFor(node,P.a):-1,sig=d?r.b0:r.b1,trim=Math.max(.6,d?r.t0:r.t1),E=toEnd-trim-1.1,key=r.id*2+d;
+ let vCap=99,hold=0;
+ if(E>28){F.stopK=0;F.stopAt=0}
+ if(E<70&&E>-2){
+  const creep=E>1.7?Math.max(2.3,Math.min(9.5,E*.48)):0;
+  if(lt==2){if(M.red&&E<18&&v>4){}else{hold=1;vCap=creep}}
+  else if(lt==1){if(!M.yellow){if(E>v*v/(2*M.brk)+1){hold=1;vCap=creep}}else if(M.yellow<.5&&E>v*v/(2*M.brk)+2){hold=1;vCap=creep}}
+  else if(lt<0&&sig==2){
+   if(M.roll){if(E<10)vCap=Math.min(vCap,M.id=='chaya'?4.2:2.6)}
+   else{
+    if(F.stopK!=key){F.stopK=key;F.stopAt=0}
+    if(!F.stopAt){if(E>1.15||v>.5){hold=1;vCap=creep}else F.stopAt=performance.now()}
+    else if(performance.now()-F.stopAt<(M.id=='law'?850:420)){hold=1;vCap=0}
+   }
+  }
+ }
+ const soon=turnSoon(P);if(M.left&&soon.dir<0&&soon.dist<24&&(lt<=0||lt==2)){if(oncoming(P,M)||lt==2&&!M.red){hold=1;vCap=0}}
+ return{hold,v:vCap,E,lt};
+};
+const turnSoon=P=>{const R=LK.nav.route,n=roadNow(P);if(!R||!n)return{dir:0,dist:1e9};let i=onRoute(R,n,P.a);if(i<0)i=R.cur||0;const d=R.ks[i]&1,r=LK.roads[R.ks[i]>>1],remain=n.r===r?(d?n.s:r.len-n.s):(d?r.len:0);return turnInfo(R,i,remain)};
+const oncoming=(P,M)=>{
+ const ca=Math.cos(P.a),sa=Math.sin(P.a),need=M.left>0.8?22:M.left>.4?14:7;
+ for(const c of LK.tr.cars){if(c.still||c.crash)continue;const dx=c.x-P.x,dz=c.z-P.z,f=dx*ca+dz*sa,l=-dx*sa+dz*ca;if(f<2||f>need+c.v*1.4)continue;if(Math.abs(l)>7)continue;if(Math.cos(c.h-P.a)>-.25)continue;return 1}
+ return 0;
+};
+const buses=(P,M)=>{
+ for(const b of LK.tr.buses||[]){if(!b.load)continue;const dx=b.x-P.x,dz=b.z-P.z,f=dx*Math.cos(P.a)+dz*Math.sin(P.a);if(f>0&&f<40&&Math.abs(-dx*Math.sin(P.a)+dz*Math.cos(P.a))<10)return 1}
+ return 0;
+};
+const Q2=[0,0,0,0];
+const laneBusy=(P,S,r,d,li,opp,fwd,back)=>{
+ const od=opp?1-d:d,nL=LK.lanes(r,od).length;if(!nL)return 1;
+ const oli=cl(li,0,nL-1),ca=Math.cos(P.a),sa=Math.sin(P.a),nn=roadNow(P),s0=nn&&nn.r===r?nn.s:P.n?P.n.s:0;
+ const hit=(x,z,hl,w)=>{
+  const dx=x-P.x,dz=z-P.z,f=dx*ca+dz*sa;if(f<-back-hl||f>fwd+hl)return 0;
+  const s=d?Math.max(.8,Math.min(r.len-.8,s0-f)):Math.max(.8,Math.min(r.len-.8,s0+f));
+  LK.lanePt(r,od,oli,s,Q2);return Math.abs(-(x-Q2[0])*sa+(z-Q2[1])*ca)<w+S.wid/2+.45;
+ };
+ for(const c of LK.tr.cars){
+  if(c.bed||Math.abs(c.x-P.x)>80||Math.abs(c.z-P.z)>80)continue;
+  const same=Math.cos((c.h||0)-P.a);
+  if(opp){if(same>-.2)continue}else if(same<.15&&!c.still&&!c.crash)continue;
+  if(hit(c.x,c.z,c.hl,c.w2))return 1;
+ }
+ for(const e of LK.parkNear||[]){const o=e[4];if(Math.abs(o.x-P.x)>40||Math.abs(o.z-P.z)>40)continue;if(hit(o.x,o.z,o.hl,o.w2))return 1}
+ return 0;
+};
+const pickPass=(P,S,n)=>{
+ const r=n.r,d=dirOf(n,P.a),L=LK.lanes(r,d),li=laneNear(r,d,n.s,P.x,P.z);
+ if(li>0&&!laneBusy(P,S,r,d,li-1,0,30,16))return{side:'L',li:li-1};
+ if(li<L.length-1&&!laneBusy(P,S,r,d,li+1,0,30,16))return{side:'R',li:li+1};
+ if(!r.ow&&L.length<2&&r.ci<=6&&r.w>=8.4){
+  const need=Math.max(48,Math.abs(P.v)*3.4+32);
+  if(!laneBusy(P,S,r,d,0,1,need,10))return{side:'O',li:0};
+ }
+ return null;
+};
+const stillPass=(P,S,n,A,L,dest,turnD,toEnd)=>{
+ if(!F.pass||!n)return 0;
+ const r=n.r,d=dirOf(n,P.a),who=F.passWho;
+ if(dest<28||turnD<34||toEnd<20||L.hold||buses(P))return 0;
+ if(who){const f=(who.x-P.x)*Math.cos(P.a)+(who.z-P.z)*Math.sin(P.a);if(f<-5.5)return 0}
+ if(F.pass==='O'){if(laneBusy(P,S,r,d,0,1,Math.max(28,Math.abs(P.v)*2.2+16),6))return 0}
+ else if(laneBusy(P,S,r,d,F.passLi,0,16,8))return 0;
+ if(A.who&&A.who!==who&&A.gap<6)return 0;
+ return 1;
+};
+const passAim=(P,n,look,aim)=>{
+ if(!F.pass||!n)return aim;
+ const r=n.r,d=dirOf(n,P.a),ns=d?Math.max(.8,n.s-look):Math.min(r.len-.8,n.s+look);
+ if(F.pass==='O')LK.lanePt(r,1-d,0,ns,Q2);else LK.lanePt(r,d,cl(F.passLi,0,LK.lanes(r,d).length-1),ns,Q2);
+ return{...aim,x:Q2[0],z:Q2[1],h:F.pass==='O'?aim.h:Q2[2]};
+};
+const solidAt=(x,z)=>{
+ if(LK.wet&&LK.wet(x,z))return 1;
+ const c=LK.cells.get(LK.key(x,z));if(!c)return 0;
+ if(LK.solids&&LK.solids(c).some(p=>LK.inPoly(p,x,z)))return 1;
+ const tr=LK.treeList&&LK.treeList(c);if(tr)for(let i=0;i<tr.length;i+=4)if(Math.hypot(tr[i]-x,tr[i+1]-z)<2.8)return 1;
+ for(const p of c.poles||[])if(Math.hypot(p[0]-x,p[1]-z)<1.5)return 1;
+ return 0;
+};
+const sideVec=(a,side)=>side<0?[-Math.sin(a),Math.cos(a)]:[Math.sin(a),-Math.cos(a)];
+const travelH=(n,d)=>{const q=LK.at(n.r,n.s);return Math.atan2(d?-q[3]:q[3],d?-q[2]:q[2])};
+const vergePt=(n,side,ahead)=>{
+ const d=dirOf(n,P.a),s=d?Math.max(.8,n.s-ahead):Math.min(n.r.len-.8,n.s+ahead),q=LK.at(n.r,s);
+ const h=Math.atan2(d?-q[3]:q[3],d?-q[2]:q[2]),[sx,sz]=sideVec(h,side),off=n.r.w/2+2.9;
+ return{x:q[0]+sx*off,z:q[1]+sz*off,h,cx:q[0],cz:q[1]};
+};
+const onRoad=(x,z,n)=> {const q=LK.near(x,z,P.y,2,r=>!n||r.id===n.r.id)||LK.near(x,z,P.y,2);return !!(q&&q.d<q.r.w/2+.55)};
+const grassOpen=(P,S,n,side)=>{
+ if(!n)return 0;
+ for(const d of[0,4,9,15]){
+  const p=vergePt(n,side,d);
+  if(solidAt(p.x,p.z))return 0;
+  for(const c of LK.tr.cars){if(c.bed||onRoad(c.x,c.z,n))continue;if(Math.hypot(c.x-p.x,c.z-p.z)<3)return 0}
+  for(const e of LK.parkNear||[]){const o=e[4];if(onRoad(o.x,o.z,n))continue;if(Math.hypot(o.x-p.x,o.z-p.z)<3)return 0}
+ }
+ return 1;
+};
+const pickGrass=(P,S,n)=>{
+ if(grassOpen(P,S,n,1))return 1;
+ if(grassOpen(P,S,n,-1))return -1;
+ return 0;
+};
+const laneJam=(P,n)=>{
+ const ca=Math.cos(P.a),sa=Math.sin(P.a);
+ for(const c of LK.tr.cars){
+  if(c.bed||!onRoad(c.x,c.z,n))continue;
+  const dx=c.x-P.x,dz=c.z-P.z,f=dx*ca+dz*sa,l=Math.abs(-dx*sa+dz*ca);
+  if(f>-2&&f<26&&l<7&&(c.v||0)<4.2)return 1;
+ }
+ return 0;
+};
+const grassOut=(P,n)=>{
+ if(!F.grass||!n)return 0;
+ if(n.d>n.r.w/2+.15)return 1;
+ const q=LK.at(n.r,n.s),h=travelH(n,dirOf(n,P.a)),[sx,sz]=sideVec(h,F.grass);
+ return (P.x-q[0])*sx+(P.z-q[1])*sz>n.r.w/2-.35;
+};
+const rearClear=(P,S)=>{
+ const ca=Math.cos(P.a),sa=Math.sin(P.a);
+ for(const c of LK.tr.cars){if(c.bed)continue;const dx=c.x-P.x,dz=c.z-P.z,f=dx*ca+dz*sa,l=Math.abs(-dx*sa+dz*ca);if(f<-.6&&f>-6.5&&l<1.7)return 0}
+ return 1;
+};
+const grassBlock=(P,S,n)=>{
+ const ca=Math.cos(P.a),sa=Math.sin(P.a);let gap=1e9,vb=0;
+ const see=(x,z,hl,w,v,h)=>{
+  if(onRoad(x,z,n)&&grassOut(P,n))return;
+  const dx=x-P.x,dz=z-P.z,f=dx*ca+dz*sa;if(f<.3||f>20)return;
+  const l=Math.abs(-dx*sa+dz*ca);if(l>w+S.wid/2+.35)return;
+  const g=f-hl-S.len/2;if(g<gap){gap=g;vb=v*Math.max(0,Math.cos((h||0)-P.a))}
+ };
+ for(const c of LK.tr.cars){if(c.bed||Math.abs(c.x-P.x)>36||Math.abs(c.z-P.z)>36)continue;see(c.x,c.z,c.hl,c.w2,c.v||0,c.h)}
+ for(const p of LK.tr.peds||[]){if(p.dead||p.gone)continue;see(p.x,p.z,.4,.4,0,0)}
+ return{gap,vb};
+};
+const stillGrass=(P,S,n,A,dest)=>{
+ if(!F.grass||!n)return 0;
+ if(dest<16||buses(P))return 0;
+ if(!grassOut(P,n)&&!grassOpen(P,S,n,F.grass)){const[sx,sz]=sideVec(P.a,F.grass);if(solidAt(P.x+sx*3.2,P.z+sz*3.2))return 0}
+ const who=F.grassWho;
+ if(laneJam(P,n))return 1;
+ if(who){const f=(who.x-P.x)*Math.cos(P.a)+(who.z-P.z)*Math.sin(P.a);if(f<-8)return 0}
+ else if(grassOut(P,n)&&(!A.who||A.gap>12))return 0;
+ return grassOut(P,n)||!!who;
+};
+const grassAim=(P,n,look,aim)=>{
+ if(!F.grass||!n)return aim;
+ const ahead=Math.max(look,grassOut(P,n)?12:8);
+ let p=vergePt(n,F.grass,ahead);
+ let dx=p.x-P.x,dz=p.z-P.z,fwd=dx*Math.cos(P.a)+dz*Math.sin(P.a);
+ if(fwd<4){
+  const[sx,sz]=sideVec(P.a,F.grass),out=grassOut(P,n)?.6:3.4;
+  p={x:P.x+Math.cos(P.a)*ahead+sx*out,z:P.z+Math.sin(P.a)*ahead+sz*out,h:P.a};
+ }
+ return{...aim,x:p.x,z:p.z,h:p.h};
+};
+F.tick=(dt,p,k,map,kind,dead)=>{
+ P=p;K=k;if(kind)ck=typeof kind=='function'?kind:()=>kind;
+ ui();
+ if(!F.on)return;
+ if(!can()||dead||map){if(!can()||dead)off(dead?'Self-driving off':'');if(map){K.g=0;K.b=Math.abs(P.v)>.3?1:0;K.h=0}return}
+ const run=LK.run.on,S=LK.me.S,M=MODES[F.mode],st=stop();
+ const n=roadNow(P);
+ if(run.load>0){K.g=0;K.b=Math.abs(P.v)>.25?1:0;K.h=0;K.l=K.r=0;F.tgt=0;F.sig=0;if(Math.abs(P.v)<.4)P.v=0;return}
+ if(!n||!st){K.g=0;K.b=Math.abs(P.v)>.25?1:0;return}
+ const dest=Math.hypot(P.x-st.at.x,P.z-st.at.z);
+ if(dest>16&&(!LK.nav.route||onRoute(LK.nav.route,n,P.a)<0))routeTo();
+ maybeCut();
+ const look=cl(7+Math.abs(P.v)*M.look,8,n.r.ci>=7||n.r.w<8.2?11:26);
+ let aim=sample(P,n,look);if(!aim){K.g=0;K.b=1;return}
+ const lane=aim.here||aim;
+ const off=Math.hypot(P.x-lane.x,P.z-lane.z);
+ const herr0=ang((lane.h||P.a)-P.a);
+ if(Math.cos(herr0)<-.15){
+  const lx=lane.x-P.x,lz=lane.z-P.z,ll=-lx*Math.sin(P.a)+lz*Math.cos(P.a);
+  const turn=Math.abs(ll)>.35?Math.sign(ll):Math.sign(herr0||1);
+  const edge=n.d<1.2;
+  F.sig=turn<0?1:2;F.sigHold=turn<0?-1:1;
+  if(!F.ut)F.ut=1;
+  if(F.ut==1&&edge&&Math.abs(P.v)<.35)F.ut=2;
+  if(F.ut==2&&(n.d>2.6||Math.abs(herr0)<1.2))F.ut=1;
+  F.tgt=cl((F.ut==2?-turn:turn)*.5,-.58,.58);
+  K.l=K.r=K.h=0;
+  if(F.ut==2){K.g=0;K.b=P.v>-2.1?1:0}
+  else if(P.v>2.15){K.g=0;K.b=1}
+  else{K.g=P.v<1.9?1:0;K.b=0}
+  return;
+ }
+ F.ut=0;
+ if(!F.grass&&n.d>n.r.w/2+.35){LK.lanePt(n.r,dirOf(n,P.a),0,n.s,Q);aim={x:Q[0],z:Q[1],h:Q[2],toEnd:aim.toEnd,turn:0,turnD:aim.turnD,here:{x:Q[0],z:Q[1],h:Q[2]}}}
+ if(dest<20)aim={x:st.at.x,z:st.at.z,h:lane.h,toEnd:dest,turn:0,here:lane};
+ const rd=aim.d!=null?aim.d:dirOf(n,P.a);
+ const toEnd=aim.toEnd!=null?aim.toEnd:(rd?n.s:n.r.len-n.s);
+ const turnD=aim.turnD!=null?aim.turnD:1e9;
+ const lim=(n.r.sp||25)*.447;
+ let vT=Math.max(4.2,lim*M.mul+M.add);if(n.r.ci>=7)vT=Math.min(vT,M.id=='chaya'?10.5:7.2);
+ const A=ahead(P,S),L=lights(P,n,M,toEnd,Math.abs(P.v));
+ if(!M.pass){F.pass=0;F.passWho=null}
+ else if(F.pass){if(!stillPass(P,S,n,A,L,dest,turnD,toEnd)||M.grass&&A.gap<2.2&&A.vb<2.2&&Math.abs(P.v)<1.8){F.pass=0;F.passWho=null}}
+ else if(A.who&&A.who.k&&!A.who.dead&&A.gap>2.4&&A.gap<32&&A.vb<vT-2.1&&dest>36&&turnD>42&&toEnd>24&&!L.hold&&!buses(P,M)){
+  const go=pickPass(P,S,n);if(go){F.pass=go.side;F.passLi=go.li;F.passWho=A.who}
+ }
+ if(!M.grass){F.grass=0;F.grassWho=null;F.grassBack=0}
+ else if(F.grass){if(!stillGrass(P,S,n,A,dest)){F.grass=0;F.grassWho=null;F.grassBack=0}}
+ else if(!F.pass&&dest>22&&!buses(P,M)&&A.who&&A.gap<12&&(A.vb<3.6||Math.abs(P.v)<1.7&&A.gap<8)){
+  const side=pickGrass(P,S,n);if(side){F.grass=side;F.grassWho=A.who;F.pass=0;F.grassBack=0}
+ }
+ if(F.pass)aim=passAim(P,n,look,aim);
+ if(F.grass)aim=grassAim(P,n,look,aim);
+ const dx=aim.x-P.x,dz=aim.z-P.z,fwd=dx*Math.cos(P.a)+dz*Math.sin(P.a),lat=-dx*Math.sin(P.a)+dz*Math.cos(P.a);
+ let want=Math.atan2(lat,Math.max(1.4,fwd));
+ const herr=ang((lane.h||aim.h)-P.a);
+ if(Math.abs(herr)>1.7)want=Math.sign(herr||lat||1)*0.58;
+ else if(fwd<1.2)want=Math.sign(lat||herr||1)*0.58;
+ if(F.grass&&!grassOut(P,n))want=cl(want+(F.grass<0?.22:-.22),-.58,.58);
+ // positive steer increases heading; a positive want is a target on the +heading side
+ F.tgt=cl(want*1.12+herr*.42,-.58,.58);
+ if(Math.abs(herr)>1.7)vT=Math.min(vT,3.6);
+ if(LK.grip&&LK.grip<.9)vT*=LK.grip<.35?.55:LK.grip<.55?.72:.9;
+ const bend=Math.abs(ang((aim.h||P.a)-P.a));if(bend>.18)vT=Math.min(vT,Math.max(4.5,vT*(1-bend*.7)));
+ if(!F.pass&&!F.grass&&(Math.abs(want)>.28||Math.abs(herr)>.35))vT=Math.min(vT,Math.max(3.4,8-Math.abs(want)*6-Math.abs(herr)*3));
+ if(!F.pass&&!F.grass&&off>3.2)vT=Math.min(vT,5.5);
+ if(!F.grass&&n.d>n.r.w/2+.2)vT=Math.min(vT,3.6);
+ if(aim.turn&&turnD<32)vT=Math.min(vT,M.id=='chaya'?8:M.id=='lakewood'?6.4:5.2);
+ if(F.grass){
+  const out=grassOut(P,n),B=grassBlock(P,S,n);
+   if(!out){
+   F.grassBack=0;
+   const[sx,sz]=sideVec(P.a,F.grass),px=P.x+sx*2.6+Math.cos(P.a)*1.2,pz=P.z+sz*2.6+Math.sin(P.a)*1.2;
+   let blocked=solidAt(px,pz);
+   for(const c of LK.tr.cars){if(c.bed)continue;const dx=c.x-P.x,dz=c.z-P.z,f=dx*Math.cos(P.a)+dz*Math.sin(P.a),l=(-dx*Math.sin(P.a)+dz*Math.cos(P.a))* (F.grass<0?1:-1);if(f>-1&&f<6&&l>1.1&&Math.hypot(c.x-px,c.z-pz)<3)blocked=1}
+   if(blocked||A.gap<-.2)vT=0;
+   else vT=Math.min(vT,A.gap<2.4?1.35:2.6);
+  }else{
+   F.grassBack=0;vT=Math.min(vT,6.2);
+   if(B.gap<1e8){if(B.gap<7)vT=Math.min(vT,Math.max(0,B.vb+(B.gap-1.4)*1.1));if(B.gap<1.1)vT=0}
+  }
+ }else{
+  F.grassBack=0;
+  if(A.gap<1e8&&!(F.pass&&A.who===F.passWho)){const need=M.gap+Math.abs(P.v)*.55;if(A.gap<need+8)vT=Math.min(vT,Math.max(0,A.vb+(A.gap-M.gap)*1.15));if(A.gap<M.gap*.55)vT=0}
+ }
+ if(L.hold&&!(F.grass&&grassOut(P,n)))vT=Math.min(vT,L.v<90?L.v:Math.max(0,(L.E||0)*.42));
+ if(L.v<90&&!(F.grass&&grassOut(P,n)))vT=Math.min(vT,L.v);
+ if(buses(P,M))vT=0;
+ if(LK.police&&LK.police.on&&LK.police.on.stage=='ticket')vT=0;
+ if(dest<34)vT=Math.min(vT,Math.max(0,(dest-7)* .55));
+ if(dest<16)vT=Math.min(vT,dest<9?0:2.2);
+ const sigAt=Math.max(36,Math.abs(P.v)*3.1);
+ F.sig=0;
+ if(F.grass){F.sig=F.grass<0?1:2;F.sigHold=F.grass}
+ else if(F.pass){F.sig=F.pass==='R'?2:1;F.sigHold=F.pass==='R'?1:-1}
+ else if(aim.turn&&turnD<sigAt){F.sig=aim.turn<0?1:2;F.sigHold=aim.turn}
+ else if(F.sigHold&&Math.abs(herr)>.28)F.sig=F.sigHold<0?1:2;
+ else F.sigHold=0;
+ const v=P.v;
+ if(F.grassBack){K.g=0;K.b=v>-1.7?1:0;K.h=0}
+ else if(vT<=.15){K.g=0;K.b=v>.22?1:0;K.h=0;if(v<.25)P.v=0}
+ else if(v<vT-.35){K.g=1;K.b=0;K.h=0}
+ else if(v>vT+.55){K.g=0;K.b=1;K.h=0}
+ else{K.g=0;K.b=0;K.h=0}
+ if(!F.grassBack&&v<-.2){K.g=1;K.b=0}
+ K.l=K.r=0;
+ if((F.jt=(F.jt||0)+dt)>22){F.jt=0;joke()}
+};
+F.init=u=>{U=u;P=u.P;K=u.K;ck=u.car;const go=()=>{if($('fsdb'))$('fsdb').onclick=()=>F.toggle();if($('fsdm'))[...$('fsdm').children].forEach(b=>b.onclick=()=>F.setMode(b.dataset.m));ui()};if(document.readyState=='loading')document.addEventListener('DOMContentLoaded',go);else go()};
+F.MODES=MODES;
+})();
